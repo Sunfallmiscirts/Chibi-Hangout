@@ -671,6 +671,7 @@
 
   <script>
     (function () {
+      let drawThirdHook = () => {};
       'use strict';
 
       const canvas = document.getElementById('game-canvas');
@@ -681,7 +682,8 @@
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const WALL_L_N = 0.035;
-      const WALL_R_N = 0.965;
+      const WALL_R_N = 7.965;
+      let cam = 0, off = 0, worldHook = () => {};
       const ROOF_N = 0.055;
       const PORTAL_N = 0.985;
 
@@ -1855,6 +1857,7 @@
       }
 
       function spawnBurst(nx, ny, kind, count = 10, color = '#e88b76') {
+        nx += off;
         for (let i = 0; i < count; i++) {
           const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
           const spd = 0.04 + Math.random() * 0.09;
@@ -1874,6 +1877,7 @@
       }
 
       function spawnImpactRing(nx, ny, color = '#f5d076', maxR = 26) {
+        nx += off;
         particles.push({
           nx,
           ny,
@@ -2642,7 +2646,7 @@
           });
 
           hostPeer.on('connection', (conn) => {
-            setupPeerConnection(conn);
+            if (net.conn && net.conn.open) setupThird(conn); else setupPeerConnection(conn);
           });
 
           hostPeer.on('error', (err) => {
@@ -2703,11 +2707,11 @@
       }
 
       function switchCharacter(newId) {
-        if (player.charId === newId) return;
+        if (net.isThird || player.charId === newId) return;
         player.charId = newId;
         player.scaleX = 1.22;
         player.scaleY = 0.8;
-        spawnBurst(player.nx, player.ny, 'star', 8, newId === 1 ? '#e89c82' : '#2b5ca8');
+        spawnBurst(player.nx, player.ny, 'star', 8, newId === 1 ? '#e89c82' : newId === 3 ? '#7cbf9e' : '#2b5ca8');
         document.getElementById('char-1-btn').classList.toggle('active', newId === 1);
         document.getElementById('char-2-btn').classList.toggle('active', newId === 2);
         netSend([2, player.username, player.charId]);
@@ -2746,6 +2750,7 @@
         if (code === 'KeyQ') shootWaterGun();
         if (e.key === '1' || code === 'Digit1') switchCharacter(1);
         if (e.key === '2' || code === 'Digit2') switchCharacter(2);
+        if (e.key === '3' || code === 'Digit3') switchCharacter(3);
       });
 
       window.addEventListener('keyup', (e) => {
@@ -2760,7 +2765,7 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         ensureAudio();
-        const nx = e.clientX / viewW;
+        const nx = e.clientX / viewW + cam;
         const ny = e.clientY / viewH;
         const nearest = getNearestInteractable();
         if (nearest && Math.hypot(nx - nearest.nx, ny - (nearest.ny + 0.05)) < 0.09) {
@@ -3390,7 +3395,7 @@
           if (net.lastRecvTime > 0 && nowMs - net.lastRecvTime > 11000) {
             handlePartnerLeave('disconnected');
           }
-          if (remoteConnected && nowMs - net.lastSyncTime >= 80) {
+          if ((remoteConnected || net.third) && nowMs - net.lastSyncTime >= 80) {
             const flags = (player.grounded ? 1 : 0)
               | (player.holdingHands ? 2 : 0)
               | (player.ridingPartner ? 4 : 0)
@@ -4406,7 +4411,8 @@
           drawY = toY(opts.carrier.ny) - 16 * sc + (opts.carrier.lastBob || 0) * sc;
         }
 
-        const isGirl = ch.charId === 1;
+        const isGirl = ch.charId !== 2;
+        const C = h => { if (ch.charId !== 3) return h; const r=h.slice(1,3),g=h.slice(3,5),b=h.slice(5); return parseInt(r,16)>210&&parseInt(g,16)>160&&parseInt(b,16)>120 ? h : '#'+b+r+g; };
         const skin = isGirl ? '#f5d7be' : '#ecc9a8';
         const armSkin = isGirl ? '#f2d3ba' : '#ebc7a7';
         const armW = isGirl ? 4.3 : 4.7;
@@ -4417,24 +4423,24 @@
         ctx.scale(sc, sc);
         ctx.scale(ch.facing * ch.scaleX * pose.animScaleX * pose.spinScaleX, ch.scaleY * pose.animScaleY);
 
-        if (ch.grounded && !pose.isRiding && !driving) watercolorBlob(ctx, 0, 0, 17, 5, '#473c33', 0.24, 901);
+        if (ch.grounded && !pose.isRiding && !driving) watercolorBlob(ctx, 0, 0, 17, 5, C('#473c33'), 0.24, 901);
         ctx.translate(0, pose.bodyOffY);
 
         const drawChibiLegs = () => {
           if (pose.legMode === 'bench') {
             const drawBenchLeg = (ox, kick, s) => {
               if (isGirl) {
-                drawCurvedLimb(ctx, ox, -14, ox + 9, -13, ox + 10 + kick, -3, 5.2, '#f7f4ee', '#2b221c', 912 + s);
+                drawCurvedLimb(ctx, ox, -14, ox + 9, -13, ox + 10 + kick, -3, 5.2, C('#f7f4ee'), C('#2b221c'), 912 + s);
                 inkPoly(ctx, [
                   { x: ox + 6 + kick, y: -4 }, { x: ox + 15 + kick, y: -4 },
                   { x: ox + 15 + kick, y: 0 }, { x: ox + 6 + kick, y: 0 }
-                ], { seed: 914 + s, wobble: 0.4, fill: '#2c2524', lineWidth: 1.5 });
+                ], { seed: 914 + s, wobble: 0.4, fill: C('#2c2524'), lineWidth: 1.5 });
               } else {
-                drawCurvedLimb(ctx, ox, -15, ox + 9, -13, ox + 10 + kick, -3, 6.2, '#2a2e38', '#1a1d24', 940 + s);
+                drawCurvedLimb(ctx, ox, -15, ox + 9, -13, ox + 10 + kick, -3, 6.2, C('#2a2e38'), C('#1a1d24'), 940 + s);
                 inkPoly(ctx, [
                   { x: ox + 6 + kick, y: -5 }, { x: ox + 16 + kick, y: -5 },
                   { x: ox + 16 + kick, y: 0 }, { x: ox + 6 + kick, y: 0 }
-                ], { seed: 942 + s, wobble: 0.4, fill: '#ece8df', lineWidth: 1.5 });
+                ], { seed: 942 + s, wobble: 0.4, fill: C('#ece8df'), lineWidth: 1.5 });
               }
             };
             drawBenchLeg(-3, legKick, 0);
@@ -4442,17 +4448,17 @@
           } else if (pose.legMode === 'sit') {
             const drawFloorLeg = (ox, oy, s) => {
               if (isGirl) {
-                drawCurvedLimb(ctx, ox, -13, ox + 8, -11, ox + 15, -9 + oy, 5.2, '#f7f4ee', '#2b221c', 912 + s);
+                drawCurvedLimb(ctx, ox, -13, ox + 8, -11, ox + 15, -9 + oy, 5.2, C('#f7f4ee'), C('#2b221c'), 912 + s);
                 inkPoly(ctx, [
                   { x: ox + 13, y: -13 + oy }, { x: ox + 19, y: -13 + oy },
                   { x: ox + 19, y: -6 + oy }, { x: ox + 13, y: -6 + oy }
-                ], { seed: 914 + s, wobble: 0.4, fill: '#2c2524', lineWidth: 1.5 });
+                ], { seed: 914 + s, wobble: 0.4, fill: C('#2c2524'), lineWidth: 1.5 });
               } else {
-                drawCurvedLimb(ctx, ox, -14, ox + 9, -11, ox + 16, -9 + oy, 6.2, '#2a2e38', '#1a1d24', 940 + s);
+                drawCurvedLimb(ctx, ox, -14, ox + 9, -11, ox + 16, -9 + oy, 6.2, C('#2a2e38'), C('#1a1d24'), 940 + s);
                 inkPoly(ctx, [
                   { x: ox + 14, y: -14 + oy }, { x: ox + 20, y: -14 + oy },
                   { x: ox + 20, y: -6 + oy }, { x: ox + 14, y: -6 + oy }
-                ], { seed: 942 + s, wobble: 0.4, fill: '#ece8df', lineWidth: 1.5 });
+                ], { seed: 942 + s, wobble: 0.4, fill: C('#ece8df'), lineWidth: 1.5 });
               }
             };
             drawFloorLeg(-3, -1, 0);
@@ -4464,10 +4470,10 @@
               const kneeY = -9 + driveBob;
               const footX = 17 + shift;
               const footY = -8 + driveBob;
-              const legColor = isGirl ? '#f7f4ee' : '#2a2e38';
-              const shoeColor = isGirl ? '#2c2524' : '#ece8df';
-              drawCurvedLimb(ctx, hipX, -15, kneeX, kneeY, footX - 2, footY, isGirl ? 5.0 : 5.8, legColor, '#2b221c', 972 + seed);
-              drawCurvedLimb(ctx, footX - 2, footY, footX + 2, footY + 1, footX + 5, footY + 1, 4.5, legColor, '#2b221c', 974 + seed);
+              const legColor = isGirl ? C('#f7f4ee') : C('#2a2e38');
+              const shoeColor = isGirl ? C('#2c2524') : C('#ece8df');
+              drawCurvedLimb(ctx, hipX, -15, kneeX, kneeY, footX - 2, footY, isGirl ? 5.0 : 5.8, legColor, C('#2b221c'), 972 + seed);
+              drawCurvedLimb(ctx, footX - 2, footY, footX + 2, footY + 1, footX + 5, footY + 1, 4.5, legColor, C('#2b221c'), 974 + seed);
               inkPoly(ctx, [
                 { x: footX + 1, y: footY - 2 }, { x: footX + 8, y: footY - 2 },
                 { x: footX + 10, y: footY + 2 }, { x: footX + 1, y: footY + 2 }
@@ -4478,17 +4484,17 @@
           } else if (pose.legMode === 'ride') {
             const drawRideLeg = (ox, kick, s) => {
               if (isGirl) {
-                drawCurvedLimb(ctx, ox, -14, ox + 11, -12, ox + 7 + kick * 0.6, -2, 5.0, '#f7f4ee', '#2b221c', 912 + s);
+                drawCurvedLimb(ctx, ox, -14, ox + 11, -12, ox + 7 + kick * 0.6, -2, 5.0, C('#f7f4ee'), C('#2b221c'), 912 + s);
                 inkPoly(ctx, [
                   { x: ox + 3 + kick * 0.6, y: -4 }, { x: ox + 12 + kick * 0.6, y: -4 },
                   { x: ox + 12 + kick * 0.6, y: 0 }, { x: ox + 3 + kick * 0.6, y: 0 }
-                ], { seed: 914 + s, wobble: 0.4, fill: '#2c2524', lineWidth: 1.4 });
+                ], { seed: 914 + s, wobble: 0.4, fill: C('#2c2524'), lineWidth: 1.4 });
               } else {
-                drawCurvedLimb(ctx, ox, -15, ox + 11, -12, ox + 7 + kick * 0.6, -2, 6.0, '#2a2e38', '#1a1d24', 940 + s);
+                drawCurvedLimb(ctx, ox, -15, ox + 11, -12, ox + 7 + kick * 0.6, -2, 6.0, C('#2a2e38'), C('#1a1d24'), 940 + s);
                 inkPoly(ctx, [
                   { x: ox + 3 + kick * 0.6, y: -5 }, { x: ox + 13 + kick * 0.6, y: -5 },
                   { x: ox + 13 + kick * 0.6, y: 0 }, { x: ox + 3 + kick * 0.6, y: 0 }
-                ], { seed: 942 + s, wobble: 0.4, fill: '#ece8df', lineWidth: 1.4 });
+                ], { seed: 942 + s, wobble: 0.4, fill: C('#ece8df'), lineWidth: 1.4 });
               }
             };
             drawRideLeg(-1, legKick, 0);
@@ -4496,17 +4502,17 @@
           } else if (pose.legMode === 'tuck') {
             const drawTuckLeg = (ox, dir, s) => {
               if (isGirl) {
-                drawCurvedLimb(ctx, ox, -14, ox + dir * 5, -10, ox + dir * 3, -4, 5.2, '#f7f4ee', '#2b221c', 912 + s);
+                drawCurvedLimb(ctx, ox, -14, ox + dir * 5, -10, ox + dir * 3, -4, 5.2, C('#f7f4ee'), C('#2b221c'), 912 + s);
                 inkPoly(ctx, [
                   { x: ox + dir * 3 - 4, y: -5 }, { x: ox + dir * 3 + 5, y: -5 },
                   { x: ox + dir * 3 + 5, y: -1 }, { x: ox + dir * 3 - 4, y: -1 }
-                ], { seed: 914 + s, wobble: 0.4, fill: '#2c2524', lineWidth: 1.5 });
+                ], { seed: 914 + s, wobble: 0.4, fill: C('#2c2524'), lineWidth: 1.5 });
               } else {
-                drawCurvedLimb(ctx, ox, -16, ox + dir * 5, -10, ox + dir * 3, -4, 6.2, '#2a2e38', '#1a1d24', 940 + s);
+                drawCurvedLimb(ctx, ox, -16, ox + dir * 5, -10, ox + dir * 3, -4, 6.2, C('#2a2e38'), C('#1a1d24'), 940 + s);
                 inkPoly(ctx, [
                   { x: ox + dir * 3 - 4, y: -5 }, { x: ox + dir * 3 + 6, y: -5 },
                   { x: ox + dir * 3 + 6, y: -1 }, { x: ox + dir * 3 - 4, y: -1 }
-                ], { seed: 942 + s, wobble: 0.4, fill: '#ece8df', lineWidth: 1.5 });
+                ], { seed: 942 + s, wobble: 0.4, fill: C('#ece8df'), lineWidth: 1.5 });
               }
             };
             drawTuckLeg(-5, -1, 0);
@@ -4517,20 +4523,20 @@
                 inkPoly(ctx, [
                   { x: ox - 3.5, y: -14 }, { x: ox + 3.5, y: -14 },
                   { x: ox + 3 + swing * 0.4, y: -3 }, { x: ox - 3 + swing * 0.4, y: -3 }
-                ], { seed: 912 + s, wobble: 0.5, fill: '#f7f4ee', lineWidth: 1.5 });
+                ], { seed: 912 + s, wobble: 0.5, fill: C('#f7f4ee'), lineWidth: 1.5 });
                 inkPoly(ctx, [
                   { x: ox - 4 + swing * 0.4, y: -4 }, { x: ox + 6 + swing * 0.4, y: -4 },
                   { x: ox + 6 + swing * 0.4, y: 0 }, { x: ox - 4 + swing * 0.4, y: 0 }
-                ], { seed: 914 + s, wobble: 0.5, fill: '#2c2524', lineWidth: 1.5 });
+                ], { seed: 914 + s, wobble: 0.5, fill: C('#2c2524'), lineWidth: 1.5 });
               } else {
                 inkPoly(ctx, [
                   { x: ox - 4, y: -17 }, { x: ox + 4, y: -17 },
                   { x: ox + 3.5 + swing * 0.45, y: -4 }, { x: ox - 3.5 + swing * 0.45, y: -4 }
-                ], { seed: 940 + s, wobble: 0.6, fill: '#2a2e38', lineWidth: 1.8 });
+                ], { seed: 940 + s, wobble: 0.6, fill: C('#2a2e38'), lineWidth: 1.8 });
                 inkPoly(ctx, [
                   { x: ox - 4 + swing * 0.45, y: -5 }, { x: ox + 7 + swing * 0.45, y: -5 },
                   { x: ox + 7 + swing * 0.45, y: 0 }, { x: ox - 4 + swing * 0.45, y: 0 }
-                ], { seed: 942 + s, wobble: 0.5, fill: '#ece8df', lineWidth: 1.6 });
+                ], { seed: 942 + s, wobble: 0.5, fill: C('#ece8df'), lineWidth: 1.6 });
               }
             };
             drawStandLeg(-5, -pose.legSwing, 0);
@@ -4539,17 +4545,17 @@
         };
 
         const drawFaceFeatures = () => {
-          watercolorBlob(ctx, -9, -40, 3.6 + pose.blushLevel * 2.4, 2.5 + pose.blushLevel * 0.8, isGirl ? '#f09c82' : '#e3997d', pose.blushLevel * (isGirl ? 0.85 : 0.7), 927);
-          watercolorBlob(ctx, 10, -40, 3.6 + pose.blushLevel * 2.4, 2.5 + pose.blushLevel * 0.8, isGirl ? '#f09c82' : '#e3997d', pose.blushLevel * (isGirl ? 0.85 : 0.7), 928);
+          watercolorBlob(ctx, -9, -40, 3.6 + pose.blushLevel * 2.4, 2.5 + pose.blushLevel * 0.8, isGirl ? C('#f09c82') : C('#e3997d'), pose.blushLevel * (isGirl ? 0.85 : 0.7), 927);
+          watercolorBlob(ctx, 10, -40, 3.6 + pose.blushLevel * 2.4, 2.5 + pose.blushLevel * 0.8, isGirl ? C('#f09c82') : C('#e3997d'), pose.blushLevel * (isGirl ? 0.85 : 0.7), 928);
 
           if (!isGirl) {
-            inkLine(ctx, -10, -49, -3, -50, { seed: 956, width: 1.8, wobble: 0.3, color: '#211915' });
-            inkLine(ctx, 4, -50, 11, -49, { seed: 957, width: 1.8, wobble: 0.3, color: '#211915' });
+            inkLine(ctx, -10, -49, -3, -50, { seed: 956, width: 1.8, wobble: 0.3, color: C('#211915') });
+            inkLine(ctx, 4, -50, 11, -49, { seed: 957, width: 1.8, wobble: 0.3, color: C('#211915') });
           }
 
           ctx.save();
-          ctx.strokeStyle = '#241b16';
-          ctx.fillStyle = '#241b16';
+          ctx.strokeStyle = C('#241b16');
+          ctx.fillStyle = C('#241b16');
           ctx.lineWidth = 1.8;
           ctx.lineCap = 'round';
 
@@ -4567,8 +4573,8 @@
             ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-5.2, -46.1, 1.0, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.arc(8, -44, 3.2, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
           } else if (ch.isBlinking || pose.faceMode === 'sleep') {
-            inkLine(ctx, -9, -45, -3, -45, { seed: 929, width: 1.8, wobble: 0.3, color: '#241b16' });
-            inkLine(ctx, 5, -45, 11, -45, { seed: 930, width: 1.8, wobble: 0.3, color: '#241b16' });
+            inkLine(ctx, -9, -45, -3, -45, { seed: 929, width: 1.8, wobble: 0.3, color: C('#241b16') });
+            inkLine(ctx, 5, -45, 11, -45, { seed: 930, width: 1.8, wobble: 0.3, color: C('#241b16') });
           } else {
             ctx.beginPath(); ctx.ellipse(-6, -45, 2.7, isGirl ? 3.3 : 2.9, 0, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.ellipse(8, -45, 2.7, isGirl ? 3.3 : 2.9, 0, 0, Math.PI * 2); ctx.fill();
@@ -4577,17 +4583,17 @@
             ctx.beginPath(); ctx.arc(8.8, -46.1, isGirl ? 1.1 : 0.95, 0, Math.PI * 2); ctx.fill();
           }
 
-          ctx.strokeStyle = '#3a2720';
+          ctx.strokeStyle = C('#3a2720');
           ctx.lineWidth = 1.6;
           if (pose.faceMode === 'cheer') {
-            ctx.fillStyle = '#d97676';
+            ctx.fillStyle = C('#d97676');
             ctx.beginPath();
             ctx.arc(1.5, -40, 3.8, 0, Math.PI);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
           } else if (pose.faceMode === 'surprised') {
-            ctx.fillStyle = '#d97676';
+            ctx.fillStyle = C('#d97676');
             ctx.beginPath();
             ctx.arc(1.8, -38.5, 2.3, 0, Math.PI * 2);
             ctx.fill();
@@ -4614,31 +4620,31 @@
             { x: -18, y: -44 }, { x: 18, y: -44 },
             { x: 22 + ch.hairSway * 1.2, y: -15 }, { x: 12 + ch.hairSway * 1.5, y: -11 },
             { x: -12 + ch.hairSway * 1.5, y: -11 }, { x: -22 + ch.hairSway * 1.2, y: -16 }
-          ], { seed: 910, wobble: 0.9, fill: '#2b2220', fillAlpha: 0.94, stroke: '#1b1412', lineWidth: 2.0 });
+          ], { seed: 910, wobble: 0.9, fill: C('#2b2220'), fillAlpha: 0.94, stroke: C('#1b1412'), lineWidth: 2.0 });
         }
 
         const ba = pose.backArm;
-        drawCurvedLimb(ctx, isGirl ? -9 : -10, isGirl ? -31 : -32, ba.ex, ba.ey, ba.hx, ba.hy, armW, armSkin, '#2b221c', 919);
-        drawHand(ctx, ba.hx, ba.hy, 2.6, armSkin, '#2b221c', ba.mode);
+        drawCurvedLimb(ctx, isGirl ? -9 : -10, isGirl ? -31 : -32, ba.ex, ba.ey, ba.hx, ba.hy, armW, armSkin, C('#2b221c'), 919);
+        drawHand(ctx, ba.hx, ba.hy, 2.6, armSkin, C('#2b221c'), ba.mode);
 
         if (isGirl) {
           const sitSkirt = (pose.legMode === 'sit' || pose.legMode === 'bench' || pose.legMode === 'ride');
           inkPoly(ctx, [
             { x: -10, y: -23 }, { x: 10, y: -23 },
             { x: (sitSkirt ? 17 : 15) + ch.skirtSway, y: -11 }, { x: -15 + ch.skirtSway, y: -11 }
-          ], { seed: 916, wobble: 0.8, fill: '#2b3a55', fillAlpha: 0.95, stroke: '#1b2230', lineWidth: 1.9 });
+          ], { seed: 916, wobble: 0.8, fill: C('#2b3a55'), fillAlpha: 0.95, stroke: C('#1b2230'), lineWidth: 1.9 });
 
           inkPoly(ctx, [{ x: -10, y: -34 }, { x: 10, y: -34 }, { x: 11, y: -22 }, { x: -11, y: -22 }],
-            { seed: 921, wobble: 0.7, fill: '#f5ecdc', fillAlpha: 0.96, stroke: '#2b221c', lineWidth: 1.9 });
+            { seed: 921, wobble: 0.7, fill: C('#f5ecdc'), fillAlpha: 0.96, stroke: C('#2b221c'), lineWidth: 1.9 });
           inkPoly(ctx, [{ x: -7, y: -34 }, { x: 0, y: -29 }, { x: 7, y: -34 }, { x: 5, y: -32 }, { x: 0, y: -27 }, { x: -5, y: -32 }],
-            { seed: 922, wobble: 0.4, fill: '#6c8da8', lineWidth: 1.2 });
+            { seed: 922, wobble: 0.4, fill: C('#6c8da8'), lineWidth: 1.2 });
           inkPoly(ctx, [{ x: -5, y: -30 }, { x: 0, y: -28 }, { x: 5, y: -30 }, { x: 4, y: -26 }, { x: 0, y: -28 }, { x: -4, y: -26 }],
-            { seed: 923, wobble: 0.3, fill: '#5d8a94', lineWidth: 1.1 });
+            { seed: 923, wobble: 0.3, fill: C('#5d8a94'), lineWidth: 1.1 });
         } else {
           inkPoly(ctx, [{ x: -11, y: -35 }, { x: 11, y: -35 }, { x: 12, y: -16 }, { x: -12, y: -16 }],
-            { seed: 946, wobble: 0.8, fill: '#2b5ca8', fillAlpha: 0.96, stroke: '#1b273b', lineWidth: 2.0 });
+            { seed: 946, wobble: 0.8, fill: C('#2b5ca8'), fillAlpha: 0.96, stroke: C('#1b273b'), lineWidth: 2.0 });
           inkPoly(ctx, [{ x: -7, y: -35 }, { x: 0, y: -29 }, { x: 7, y: -35 }, { x: 5, y: -32 }, { x: 0, y: -27 }, { x: -5, y: -32 }],
-            { seed: 947, wobble: 0.4, fill: '#1e427d', lineWidth: 1.3 });
+            { seed: 947, wobble: 0.4, fill: C('#1e427d'), lineWidth: 1.3 });
         }
 
         ctx.save();
@@ -4650,13 +4656,13 @@
           { x: -15, y: -56 }, { x: 0, y: -62 }, { x: 15, y: -56 },
           { x: isGirl ? 16 : 15, y: -42 }, { x: isGirl ? 10 : 9, y: -34 },
           { x: 0, y: -32 }, { x: isGirl ? -10 : -9, y: -34 }, { x: isGirl ? -16 : -15, y: -42 }
-        ], { seed: isGirl ? 926 : 953, wobble: 0.7, fill: skin, fillAlpha: 0.98, stroke: '#2c221b', lineWidth: 2.0 });
+        ], { seed: isGirl ? 926 : 953, wobble: 0.7, fill: skin, fillAlpha: 0.98, stroke: C('#2c221b'), lineWidth: 2.0 });
 
         drawFaceFeatures();
 
         if (isGirl) {
           ctx.save();
-          ctx.strokeStyle = '#b89f82'; ctx.fillStyle = 'rgba(255, 250, 240, 0.24)'; ctx.lineWidth = 1.5;
+          ctx.strokeStyle = C('#b89f82'); ctx.fillStyle = 'rgba(255, 250, 240, 0.24)'; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.roundRect(-12, -50, 11, 9, 3); ctx.fill(); ctx.stroke();
           ctx.beginPath(); ctx.roundRect(2.5, -50, 11, 9, 3); ctx.fill(); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(-1, -46); ctx.lineTo(2.5, -46); ctx.stroke();
@@ -4666,35 +4672,35 @@
             { x: -18, y: -46 }, { x: -17, y: -59 }, { x: -3, y: -65 },
             { x: 14, y: -61 }, { x: 18, y: -46 }, { x: 14, y: -47 },
             { x: 10, y: -55 }, { x: -1, y: -57 }, { x: -10, y: -54 }, { x: -14, y: -45 }
-          ], { seed: 931, wobble: 0.9, fill: '#2b2220', fillAlpha: 0.97, stroke: '#1a1311', lineWidth: 1.9 });
+          ], { seed: 931, wobble: 0.9, fill: C('#2b2220'), fillAlpha: 0.97, stroke: C('#1a1311'), lineWidth: 1.9 });
         } else {
           inkPoly(ctx, [
             { x: -17, y: -47 }, { x: -18, y: -57 }, { x: -11, y: -65 + ch.hairSway * 0.2 },
             { x: -2, y: -68 + ch.hairSway * 0.25 }, { x: 9, y: -66 + ch.hairSway * 0.2 },
             { x: 17, y: -59 }, { x: 17, y: -47 }, { x: 13, y: -52 },
             { x: 7, y: -51 }, { x: 2, y: -54 }, { x: -4, y: -50 }, { x: -11, y: -53 }
-          ], { seed: 960, wobble: 1.2, fill: '#1e1918', fillAlpha: 0.97, stroke: '#120f0e', lineWidth: 2.0 });
+          ], { seed: 960, wobble: 1.2, fill: C('#1e1918'), fillAlpha: 0.97, stroke: C('#120f0e'), lineWidth: 2.0 });
         }
         ctx.restore();
 
         if (!opts.skipFrontArm) {
           const fa = pose.frontArm;
-          drawCurvedLimb(ctx, isGirl ? 9 : 10, isGirl ? -31 : -32, fa.ex, fa.ey, fa.hx, fa.hy, armW, armSkin, '#2b221c', 924);
-          drawHand(ctx, fa.hx, fa.hy, 2.7, armSkin, '#2b221c', fa.mode);
+          drawCurvedLimb(ctx, isGirl ? 9 : 10, isGirl ? -31 : -32, fa.ex, fa.ey, fa.hx, fa.hy, armW, armSkin, C('#2b221c'), 924);
+          drawHand(ctx, fa.hx, fa.hy, 2.7, armSkin, C('#2b221c'), fa.mode);
           if (!isGirl) {
             inkPoly(ctx, [{ x: 7, y: -35 }, { x: 14, y: -32 }, { x: 12, y: -25 }, { x: 7, y: -27 }],
-              { seed: 952, wobble: 0.5, fill: '#2b5ca8', lineWidth: 1.6 });
+              { seed: 952, wobble: 0.5, fill: C('#2b5ca8'), lineWidth: 1.6 });
           }
         }
 
         if (pose.isSipping) {
           inkPoly(ctx, [{ x: 10, y: -38 }, { x: 20, y: -38 }, { x: 18, y: -30 }, { x: 12, y: -30 }],
-            { seed: 970, fill: '#fbf6ea', lineWidth: 1.4 });
+            { seed: 970, fill: C('#fbf6ea'), lineWidth: 1.4 });
         }
 
         if (pose.isHeart) {
           const hp = Math.abs(Math.sin(time * 5.2));
-          drawHeartShape(ctx, 0, -76 - hp * 3, 7.5 + hp * 1.8, '#e87e8c', 0.95);
+          drawHeartShape(ctx, 0, -76 - hp * 3, 7.5 + hp * 1.8, C('#e87e8c'), 0.95);
         }
 
         ctx.restore();
@@ -4702,19 +4708,19 @@
 
         const px = drawX, py = drawY - 72 * sc;
         if (pose.isSleeping) {
-          ctx.save(); ctx.fillStyle = '#4a5568'; ctx.font = `bold ${Math.round(13 * sc)}px sans-serif`;
+          ctx.save(); ctx.fillStyle = C('#4a5568'); ctx.font = `bold ${Math.round(13 * sc)}px sans-serif`;
           ctx.fillText('Zzz', px + 14 * sc, py - Math.sin(time * 2) * 5);
           ctx.restore();
         } else if (pose.isDancing) {
-          ctx.save(); ctx.fillStyle = '#d97757'; ctx.font = `bold ${Math.round(15 * sc)}px serif`;
+          ctx.save(); ctx.fillStyle = C('#d97757'); ctx.font = `bold ${Math.round(15 * sc)}px serif`;
           ctx.fillText('♪', px + Math.sin(time * 5) * 14, py - 4);
           ctx.restore();
         } else if (pose.isBooped && pose.p >= 0.24 && pose.p < 0.65) {
           ctx.save();
-          ctx.fillStyle = '#e05a47';
+          ctx.fillStyle = C('#e05a47');
           ctx.font = `bold ${Math.round(18 * sc)}px sans-serif`;
           ctx.fillText('!', px - ch.facing * 12 * sc, py - 6 * sc);
-          ctx.strokeStyle = '#e05a47';
+          ctx.strokeStyle = C('#e05a47');
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(px - ch.facing * 20 * sc, py + 4 * sc);
@@ -5137,15 +5143,11 @@
 
         const claspedWorld = getClaspedHandWorld(time);
 
-        drawBackground(time, sketchProgress);
-        drawPlatforms(sketchProgress);
-        drawProps(time, sketchProgress);
+        worldHook(dt, time, sketchProgress);
         if (save.carRide) drawVehicle(player, time);
         if (isPartnerActive() && remoteCarRide) drawVehicle(remote, time);
         if (save.petEquipped) drawPetFollower(player, petFollower, time);
         if (isPartnerActive() && remotePetEquipped) drawPetFollower(remote, remotePetFollower, time);
-        drawBoundaries(sketchProgress);
-        drawBottomPortal(time);
         drawConnectionsAndExtras(time, claspedWorld);
         drawWaterShots(time);
         drawDepartingEffects(time);
@@ -5181,6 +5183,7 @@
         drawDiegeticPrompt();
         if (isPartnerActive()) drawOverheadBubbles(remote);
         drawOverheadBubbles(player);
+        drawThirdHook(time);
 
         ctx.restore();
         requestAnimationFrame(gameLoop);
@@ -5190,6 +5193,23 @@
       const NAV = {home:'house',forest:'pine',plot:'sprout',market:'stall',city:'shop',garden:'flower',beach:'umbrella'};
       const CROPS = {strawberry:['',4,45],carrot:['',3,35],tomato:['',4,50],lemon:['',5,60],mint:['',2,25],tealeaf:['',5,55]};      const GOODS = {tea:['',22,{tealeaf:2,mint:1}],juice:['',18,{strawberry:2,carrot:1}],lemonade:['',24,{lemon:2,mint:1}],salad:['',22,{tomato:2,carrot:1,mint:1}],tart:['',34,{strawberry:2,lemon:1,tealeaf:1}],shell:['',8],flower:['',12],icecream:['',14]};
       const icon = k => ico(k);
+      const HATS = {bow:[40,0],straw:[80,0],top:[120,0],crown:[300,0],blossom:[900,1],wizard:[2000,1],halo:[6000,2],galaxy:[15000,2]};
+      const BUDDIES = {butterfly:[1200,1],dragon:[7000,2],phoenix:[20000,2]};
+      let remoteBuddy = '';
+      const ware = (type, list, worn) => Object.entries(list).map(([x, [p, t]]) => {
+        const own = save.owned?.[x];
+        return `<button data-a="${type}:${x}" class="t${t}" ${!own && save.coins < p ? 'disabled' : ''}>${ico(x)} ${worn === x ? (type === 'hat' ? 'wearing' : 'put away') : own ? 'use' : p + ' coins'}</button>`;
+      }).join('');
+      // no recipe and no seeds: these can only be found, then sold
+      const FRUIT = {apple:[14,0],pineapple:[18,0],watermelon:[22,0],moonberry:[60,1],dragonfruit:[75,1],starfruit:[250,2],sunfruit:[400,2]};
+      for (const [k, [price]] of Object.entries(FRUIT)) GOODS[k] = ['', price];
+      const fruitAt0 = (n, base) => { const r = hash2D(n); return r < 0.08 ? 'moonberry' : r < 0.3 ? ['apple','pineapple','watermelon'][n % 3] : base; };
+      const fruitAt = (seed, base) => {
+        if (!seed) return base;
+        const r = hash2D(seed % 99991 + 3.7), tier = seed && r < 0.015 ? 2 : r < 0.09 ? 1 : r < 0.33 ? 0 : -1;
+        const set = Object.keys(FRUIT).filter(k => FRUIT[k][1] === tier);
+        return tier < 0 ? base : set[Math.floor(hash2D(seed % 7919 + 11) * set.length)];
+      };
       const nice = k => k.endsWith('_s') ? nice(k.slice(0,-2)) + ' seeds' : k === 'tealeaf' ? 'tea leaf' : k === 'icecream' ? 'ice cream' : k === 'pet_cat' ? 'pet cat' : k === 'water_gun' ? 'water gun' : k;
       let save = {coins:30,xp:0,inv:{strawberry_s:3,carrot_s:3,mint_s:2},stall:[],plot:Array(8).fill(null),hat:'',order:null,held:'',petEquipped:false,carRide:false};
       try { Object.assign(save, JSON.parse(localStorage.getItem('sketchFarm') || '{}')); } catch (e) {}
@@ -5208,16 +5228,20 @@
       const level = () => 1 + Math.floor(Math.sqrt(save.xp / 40));
       const pick = a => a[Math.floor(Math.random() * a.length)];
       const give = (k, n) => { save.inv[k] = (save.inv[k] || 0) + n; if (save.inv[k] <= 0) delete save.inv[k]; };
-      const pop = (text, nx, ny, big, item) => floats.push({text, nx, ny, t:0, big, item});
+      const pop = (text, nx, ny, big, item) => floats.push({text, nx: nx + off, ny, t:0, big, item});
       function gain(xp, nx, ny) {
         const before = level(); save.xp += xp;
-        if (level() > before) { save.coins += 25; pop('Level ' + level() + '! +25 coins', 0.5, 0.4, true); for (let i = 0; i < 6; i++) spawnBurst(0.15 + i * 0.14, 0.45, 'star', 8, pick(['#f5d076','#e88b76','#7ea36b'])); playSound('chime'); }
+        if (level() > before) { const b = 15 + level() * 10 + (level() % 5 ? 0 : 100); save.coins += b; pop('Level ' + level() + '! +' + b + ' coins', 0.5, 0.4, true); for (let i = 0; i < 6; i++) spawnBurst(0.15 + i * 0.14, 0.45, 'star', 8, pick(['#f5d076','#e88b76','#7ea36b'])); playSound('chime'); }
       }
-      function reward(k, n, nx, ny) {
+      function reward(k, n, nx, ny, bought) {
+        if (bought) { give(k, n); pop('+' + n, nx, ny - 0.1, false, k); playSound('clink'); ui(); return; }
         combo = performance.now() - comboAt < 7000 ? combo + 1 : 1; comboAt = performance.now();
-        const gold = Math.random() < 0.08;
+        save.dry = (save.dry || 0) + 1;
+        const roll = Math.random(), jack = roll < 0.006, gold = jack || roll < 0.05 || save.dry >= 30;
+        if (gold) { save.dry = 0; if (!jack) n *= 3; }
         give(k, n); pop('+' + n, nx, ny - 0.1, false, k);
-        if (gold) { save.coins += 15; pop('Golden find! +15 coins', nx, ny - 0.17, true); }
+        if (gold) { const c = jack ? 150 : 15; save.coins += c; pop((jack ? 'JACKPOT! +' : 'Lucky! Triple haul +') + c + ' coins', nx, ny - 0.17, true); }
+        if (jack) for (let i = 0; i < 7; i++) spawnBurst(0.1 + i * 0.13, 0.4, 'star', 14, '#f5d076');
         if (combo > 2) pop('Combo x' + combo, nx, ny - 0.23, true);
         gain(3 + Math.min(combo, 8), nx, ny);
         spawnBurst(nx, ny - 0.03, 'star', gold ? 18 : 8, '#f5d076'); spawnImpactRing(nx, ny - 0.03);
@@ -5232,6 +5256,7 @@
       #map button{padding:6px 9px;white-space:nowrap;cursor:pointer}#map .on{background:#f7d87c}.ico{width:26px;height:26px;vertical-align:middle;pointer-events:none}@media(pointer:coarse){#map{bottom:auto;top:62px}}
       #sheet{display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);max-height:76vh;overflow:auto;padding:14px;box-shadow:4px 6px 0 #4a3b3055}#sheet h3{margin:10px 0 6px;font-size:14px}#sheet button{padding:7px 10px;margin:3px;cursor:pointer}#sheet button:disabled{opacity:.4;cursor:default}
       .bag-row{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:6px 2px;border-bottom:1px solid rgba(74,59,48,.16)}.bag-row-label{display:flex;align-items:center;gap:5px;min-width:0}.bag-row-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;flex:none}.bag-row-actions button{font-size:11px;padding:5px 7px!important;margin:1px!important}.shop-note{font-size:12px;line-height:1.4;margin:3px 0 7px;color:#67594c}.bag-status{font-size:11px;color:#54785e;font-weight:800;margin-left:3px}`;
+      style.textContent += `#sheet button.t1{border-color:#5b7fe0;box-shadow:0 0 9px 2px #8fa8ff}#sheet button.t2{border-color:#e0a100;background:linear-gradient(110deg,#ffe9a3,#fffaf0 35%,#f3d6ff 65%,#ffe9a3);background-size:250% 100%;animation:shine 2.2s linear infinite}@keyframes shine{0%{background-position:0 0;box-shadow:0 0 6px 2px #ffc21a}50%{box-shadow:0 0 18px 6px #ffc21a}100%{background-position:250% 0;box-shadow:0 0 6px 2px #ffc21a}}`;
       document.head.appendChild(style);
       const el = id => { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); return d; };
       const hud = el('hud'), map = el('map'), sheet = el('sheet');
@@ -5240,8 +5265,8 @@
       function ui() {
         persist();
         itemUseBtn.classList.toggle('visible', isTouchDevice && save.held === 'water_gun');
-        hud.innerHTML = `${ico('bag')} Bag (I) ${ico('coin')} ${save.coins} · Level ${level()}`;
-        map.innerHTML = Object.entries(SC).map(([k, v], i) => `<button data-s="${k}" class="${k === scene ? 'on' : ''}" title="Key ${i+1}">${ico(NAV[k])} ${v}</button>`).join('');
+        hud.innerHTML = `${ico('bag')} Bag (I) ${ico('coin')} ${save.coins} · Level ${level()} <progress max="${40*(2*level()-1)}" value="${save.xp-40*(level()-1)**2}" style="width:60px"></progress>`;
+
         sheet.style.display = tab ? 'block' : 'none';
         if (!tab) return;
         const inv = Object.entries(save.inv), o = save.order;
@@ -5269,7 +5294,7 @@
         } else if (tab === 'shop') {
           if (scene === 'city') {
             h += `<h3>Seed shop</h3>` + Object.entries(CROPS).map(([k,c]) => btn('buy:'+k, `${ico(k+'_s')} ${nice(k)} (${c[1]*2} coins)`, save.coins < c[1]*2)).join('');
-            h += `<h3>Hat boutique</h3>` + [['bow',40],['straw',80],['top',120],['crown',300]].map(([x,p]) => btn(`hat:${x}:${p}`, save.hat === x ? ico(x)+' wearing' : `${ico(x)} ${p} coins`, save.hat === x || save.coins < p)).join('');
+            h += `<h3>Hat boutique</h3>` + ware('hat', HATS, save.hat) + `<h3>Companions</h3>` + ware('buddy', BUDDIES, save.buddy);
             h += `<h3>City motor shop</h3><div class="shop-note">A little hand-drawn car you can drive through every scene. Riding makes you move faster.</div>` + (save.inv.car ? btn('ride:car', save.carRide ? 'Park your car' : `${ico('car')} Car owned · ${save.carRide ? 'Riding' : 'Ride it'}`) : btn('buyitem:car', `${ico('car')} Buy car · 180 coins`, save.coins < 180));
           } else if (scene === 'garden') {
             h += `<h3>Garden pet adoption</h3><div class="shop-note">Adopt a tiny companion. Equip it from your bag and it will follow you everywhere.</div>` + (save.inv.pet_cat ? btn('pet:pet_cat', save.petEquipped ? 'Unequip your cat' : `${ico('pet_cat')} Cat adopted · Equip`) : btn('buyitem:pet_cat', `${ico('pet_cat')} Adopt a cat · 95 coins`, save.coins < 95));
@@ -5286,11 +5311,22 @@
         if (type === 'close') tab = null;
         else if (type === 'seed' && save.inv[k]) { give(k,-1); give(k+'_s',2); playSound('clink'); }
         else if (type === 'make') { Object.entries(GOODS[k][2]).forEach(([c,n]) => give(c,-n)); tab = null; reward(k, 1, player.nx, player.ny); tab = 'bag'; }
-        else if (type === 'order') { const o = save.order; give(o.k,-o.n); save.coins += o.pay; pop('Order done! +' + o.pay + ' coins', player.nx, player.ny - 0.15, true); gain(20); newOrder(); playSound('chime'); }
+        else if (type === 'order' && Date.now() < (save.orderAt || 0)) pop('Next order in ' + Math.ceil((save.orderAt - Date.now())/1000) + 's', player.nx, player.ny - 0.15, true);
+        else if (type === 'order') { save.orderAt = Date.now() + 45000; const o = save.order; give(o.k,-o.n); save.coins += o.pay; pop('Order done! +' + o.pay + ' coins', player.nx, player.ny - 0.15, true); gain(20); newOrder(); playSound('chime'); }
         else if (type === 'plant' && plotAt !== null && !save.plot[plotAt]) { give(k+'_s',-1); setBed(plotAt, {k, t:Date.now(), ready:Date.now() + CROPS[k][2]*1000, wet:0}); tab = null; playSound('clink'); }
         else if (type === 'stock' && save.inv[k] && (Object.hasOwn(CROPS, k) || Object.hasOwn(GOODS, k)) && save.stall.length < 8) { give(k,-1); save.stall.push(k); playSound('clink'); }
         else if (type === 'buy') { save.coins -= CROPS[k][1]*2; give(k+'_s',1); playSound('clink'); }
-        else if (type === 'hat') { save.coins -= +p; save.hat = k; netSend([23, k]); playSound('chime'); }
+        else if (type === 'hat' || type === 'buddy') {
+          const [price, tier] = (type === 'hat' ? HATS : BUDDIES)[k];
+          save.owned ||= {}; if (save.hat) save.owned[save.hat] = 1;
+          if (!save.owned[k]) {
+            if (save.coins < price) return;
+            save.coins -= price; save.owned[k] = 1;
+            for (let i = 0; i <= tier * 3; i++) spawnBurst(player.nx + (i - tier * 1.5) * 0.05, player.ny - 0.1, 'star', 10, '#f5d076');
+          }
+          if (type === 'hat') save.hat = k; else save.buddy = save.buddy === k ? '' : k;
+          netSend([23, save.hat]); netSend([30, save.buddy || '']); playSound('chime');
+        }
         else if (type === 'buyitem') purchaseSpecialItem(k);
         else if (type === 'hold') setHeldItem(save.held === k ? '' : k);
         else if (type === 'pet') setPetEquipped(!save.petEquipped);
@@ -5340,7 +5376,7 @@
       }
       function shootWaterGun() {
         if (save.held !== 'water_gun' || !save.inv.water_gun) return;
-        const canSeePartner = isPartnerActive() && (demoPartner || remoteScene === scene);
+        const canSeePartner = isPartnerActive();
         const dx = remote.nx - player.nx;
         const inFront = dx * player.facing > -0.015;
         const inRange = Math.abs(dx) <= 0.53;
@@ -5362,10 +5398,9 @@
       }
       function receiveWaterShot(pkt) {
         const x1 = pkt[1] / 1000, y1 = pkt[2] / 1000, dir = pkt[3] || 1;
-        const hit = !!pkt[4] && pkt[5] === scene;
+        const hit = !!pkt[4];
         const x2 = Number.isFinite(pkt[6]) ? pkt[6] / 1000 : x1 + dir * 0.48;
         const y2 = Number.isFinite(pkt[7]) ? pkt[7] / 1000 : y1 - 0.02;
-        if (pkt[5] !== scene) return;
         waterShots.push({x1,y1,x2,y2,hit,started:performance.now(),duration:0.56});
         if (hit) {
           player.wetTimer = 4.4;
@@ -5618,29 +5653,20 @@
         if (pkt[0] === 27) remoteHeldItem = typeof pkt[1] === 'string' && (ART[pkt[1]] || ART[pkt[1].replace(/_s$/,'')]) ? pkt[1] : '';
         if (pkt[0] === 28) { remotePetEquipped = !!pkt[1]; remoteCarRide = !!pkt[2]; }
       }
-      function travel(s) {
-        if (!SC[s] || s === scene) return;
-        scene = s; tab = null; npcs = []; npcWait = 1.5; player.benchSeat = 0; player.emote = null; player.ridingPartner = false; player.carriedByPartner = false; player.holdingHands = false; player.pairTargetNx = null;
-        platforms.length = 0; platforms.push(...(s === 'home' ? homePlatforms : [{nx:0.035, ny:0.85, nw:0.93, nh:0.04, style:'wood', seed:5}]));
-        player.nx = 0.5; player.ny = s === 'home' ? 0.78 : 0.85; player.vx = player.vy = 0;
-        wild = s === 'forest' ? [0.1,0.23,0.36,0.64,0.77,0.9].map(nx => ({nx, k:pick(Object.keys(CROPS)), at:0})) : s === 'beach' ? [0.15,0.4,0.62,0.85].map(nx => ({nx, k:'shell', at:0})) : [];
-        sketchProgress = 0.35; netSend([20, s]); playSound('chime'); spawnBurst(0.5, player.ny - 0.08, 'star', 12, '#f5d076'); ui();
-      }
-      map.onclick = e => { const b = e.target.closest('button'); if (b) { b.blur(); travel(b.dataset.s); } };
       sheet.onclick = e => { const b = e.target.closest('button'); if (b) { b.blur(); act(b.dataset.a); } };
       hud.onclick = () => { tab = tab ? null : 'bag'; ui(); };
       window.addEventListener('keydown', e => {
         if (isTextFocused()) return;
         if (e.code === 'KeyI') { tab = tab ? null : 'bag'; ui(); }
         if (e.code === 'Escape' && tab) { tab = null; ui(); }
-        if (/^Digit[1-7]$/.test(e.code)) travel(Object.keys(SC)[+e.code.slice(5) - 1]);
+        if (e.code === 'KeyM') { mapOpen = !mapOpen; drawMap(); }
       });
 
       function spots() {
         const now = Date.now(), t = (nx, label, run) => ({nx, label, run});
         const sit = nx => t(nx, 'Sit together', () => { player.emote = 'sit'; player.emoteDuration = player.emoteTimer = 8; netSend([4,'sit']); spawnBurst(nx, 0.75, 'heart', 6, '#e88b76'); });
-        const buy = (nx, k, price) => t(nx, `Buy ${nice(k)} (${price} coins)`, () => { if (save.coins < price) return pop('Need ' + price + ' coins', nx, 0.7); save.coins -= price; reward(k, 1, nx, 0.85); });
-        if (scene === 'forest' || scene === 'beach') return wild.filter(w => w.at < now).map(w => t(w.nx, 'Pick ' + nice(w.k), () => { reward(w.k, w.k === 'shell' ? 1 : 1 + Math.floor(Math.random()*3), w.nx, 0.85); w.at = Date.now() + 12000; if (w.k !== 'shell') w.next = pick(Object.keys(CROPS)); })).concat(scene === 'beach' ? [buy(0.27,'icecream',9), t(0.49,'Water toy shop', () => { tab = 'shop'; ui(); }), sit(0.74)] : [sit(0.5)]);
+        const buy = (nx, k, base, price = Math.max(base, (GOODS[k]?.[1] || 0) + 9)) => t(nx, `Buy ${nice(k)} (${price} coins)`, () => { if (save.coins < price) return pop('Need ' + price + ' coins', nx, 0.7); save.coins -= price; reward(k, 1, nx, 0.85, true); });
+        if (scene === 'forest' || scene === 'beach') return wild.filter(w => w.at < now).map(w => t(w.nx, 'Pick ' + nice(w.k), () => { reward(w.k, w.k === 'shell' || FRUIT[w.k] ? 1 : 1 + Math.floor(Math.random()*3), w.nx, 0.85); (save.cool ||= {})[w.id] = Date.now() + 30000; netSend([29, w.id, save.cool[w.id]]); persist();  })).concat(scene === 'beach' ? [buy(0.27,'icecream',9), t(0.49,'Water toy shop', () => { tab = 'shop'; ui(); }), sit(0.74)] : [sit(0.5)]);
         if (scene === 'plot') return save.plot.map((b, i) => {
           const nx = 0.1 + i * 0.114;
           if (!b) return t(nx, 'Plant', () => { plotAt = i; tab = 'seeds'; ui(); });
@@ -5649,15 +5675,18 @@
         });
         if (scene === 'market') return [t(0.5, 'Stock stall', () => { tab = 'stall'; ui(); })];
         if (scene === 'city') return [t(0.25, 'Shop', () => { tab = 'shop'; ui(); }), sit(0.75)];
-        if (scene === 'garden') return [buy(0.2,'flower',8), t(0.36, 'Pet shop', () => { tab = 'shop'; ui(); }), t(0.5, 'Make a wish (2 coins)', () => { if (save.coins < 2) return; save.coins -= 2; reward(pick(Object.keys(CROPS)) + '_s', 1, 0.5, 0.85); }), sit(0.8)];
+        if (scene === 'garden') return [buy(0.2,'flower',8), t(0.36, 'Pet shop', () => { tab = 'shop'; ui(); }), t(0.5, 'Make a wish (15 coins)', () => { if (save.coins < 15) return pop('Need 15 coins', 0.5, 0.7); save.coins -= 15; const r = Math.random(), k = pick(Object.keys(CROPS)) + '_s';
+          if (r < 0.1) { const c = r < 0.01 ? 200 : 30; save.coins += c; pop((c > 30 ? 'JACKPOT! +' : 'Lucky wish! +') + c + ' coins', 0.5, 0.6, true); spawnBurst(0.5, 0.75, 'star', 30, '#f5d076'); playSound('chime'); ui(); }
+          else reward(k, r < 0.3 ? 3 : 1, 0.5, 0.85, true); }), sit(0.8)];
         if (scene === 'beach') return [t(0.49, 'Water toy shop', () => { tab = 'shop'; ui(); }), sit(0.74)];
         return [];
       }
       const homeNearest = getNearestInteractable, homeInteract = interactWithTarget;
       getNearestInteractable = function () {
-        if (scene === 'home') return homeNearest();
+        if (player.nx < 1) return homeNearest();
+        const o = Math.floor(player.nx), px = player.nx - o;
         let best = null, d = 0.056;
-        if (player.ny > 0.7) for (const s of spots()) if (Math.abs(player.nx - s.nx) < d) { d = Math.abs(player.nx - s.nx); best = {...s, kind:'spot', ny:0.74}; }
+        if (player.ny > 0.7) for (const s of spots()) if (Math.abs(px - s.nx) < d) { d = Math.abs(px - s.nx); best = {...s, nx: s.nx + o, run: () => { off = o; try { s.run(); } finally { off = 0; } }, kind:'spot', ny:0.74}; }
         return best;
       };
       interactWithTarget = function (g) { if (g && g.kind === 'spot') g.run(); else homeInteract(g); };
@@ -5671,7 +5700,38 @@
       const leaf = (c,x,y,dx,f='#80a865') => P(c,[x,y, x+dx*0.4,y-9, x+dx,y-10, x+dx*0.7,y-2],f,x+y);
       const bloom = (c,x,y,col) => { for (let i=0;i<5;i++) W(c,x+Math.cos(i*1.26)*5,y+Math.sin(i*1.26)*5,4.5,4.5,col,0.9,i); W(c,x,y,3,3,'#f5d076',1); };
       const glass = (c,f) => { P(c,[-11,-30,11,-30,8,0,-8,0],'#eef4f2'); P(c,[-9,-21,9,-21,7,-2,-7,-2],f); L(c,3,-18,10,-42,'#c45b4d',2.4); };
+      function aura(x, y, k, t, time) {
+        ctx.save(); ctx.translate(x, y);
+        const hue = t === 2 ? (time * 60) % 360 : 215, rad = (t === 2 ? 46 : 28) * k;
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, rad);
+        g.addColorStop(0, `hsla(${hue},95%,65%,${t === 2 ? 0.8 : 0.5})`); g.addColorStop(1, `hsla(${hue},95%,65%,0)`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rad, 0, 7); ctx.fill();
+        if (t === 2) {
+          ctx.fillStyle = 'rgba(255,205,60,0.45)';
+          for (let i = 0; i < 10; i++) { const a = time * 0.7 + i * 0.628; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad * 1.45, a, a + 0.16); ctx.fill(); }
+        }
+        for (let i = 0; i < (t === 2 ? 6 : 2); i++) {
+          const a = time * (t === 2 ? 1.6 : 0.5) + i * 6.28 / (t === 2 ? 6 : 2), px = Math.cos(a) * 24 * k, py = Math.sin(a) * 19 * k, r = (2 + 2 * Math.abs(Math.sin(time * 4 + i))) * k;
+          ctx.fillStyle = t === 2 ? '#ffc21a' : '#fff'; ctx.beginPath(); ctx.moveTo(px, py - r * 1.8); ctx.quadraticCurveTo(px, py, px + r * 1.8, py); ctx.quadraticCurveTo(px, py, px, py + r * 1.8); ctx.quadraticCurveTo(px, py, px - r * 1.8, py); ctx.quadraticCurveTo(px, py, px, py - r * 1.8); ctx.fill();
+        }
+        ctx.restore();
+      }
+      const star = (r1, r2, cy) => Array.from({length:10}, (_, i) => { const a = i * 0.628 - 1.571, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, cy + Math.sin(a) * r]; }).flat();
       const ART = {
+        blossom:c=>{ for (let i=0;i<5;i++) { const x=-18+i*9, y=-4-(i===2?5:i%2*3); O(c,x,y,6,6,['#f29ab8','#fff2a8','#b9a4ef'][i%3]); O(c,x,y,2,2,'#e9a23b'); } },
+        wizard:c=>{ P(c,[-22,0,22,0,9,-7,3,-38,-12,-30,-9,-7],'#4a52b8'); P(c,[-9,-8,9,-8,8,-13,-8,-13],'#f4d457'); P(c,star(6,3,-22),'#ffe766'); },
+        halo:c=>{ W(c,0,-14,24,9,'#ffe27a',0.8); for (const [r,f] of [[20,'#ffd23f'],[11,'#fffbe8']]) O(c,0,-14,r,r*0.32,f); },
+        galaxy:c=>{ W(c,0,-12,28,20,'#9d7bff',0.6); P(c,[-19,0,-22,-24,-10,-12,0,-30,10,-12,22,-24,19,0],'#3b2a78'); for (const [x,y] of [[-22,-25],[0,-32],[22,-25]]) O(c,x,y,4,4,'#8ff3ff'); P(c,star(6,3,-8),'#ff9fd2'); },
+        butterfly:c=>{ for (const d of [-1,1]) { O(c,d*10,-19,10,9,'#7fc4ee'); O(c,d*8,-6,7,7,'#c79bff'); } R(c,-2,-25,4,24,'#4a3b30'); },
+        dragon:c=>{ P(c,[-4,-18,-27,-36,-22,-14,-12,-16],'#4f9e8a'); P(c,[4,-18,27,-36,22,-14,12,-16],'#4f9e8a'); O(c,0,-10,12,11,'#6fc7a6'); O(c,0,-25,11,10,'#6fc7a6'); for (const d of [-1,1]) { P(c,[d*4,-33,d*10,-43,d*10,-30],'#f4d457'); O(c,d*4,-26,2,2,'#2c231d'); } },
+        phoenix:c=>{ P(c,[-6,-16,-30,-34,-23,-18,-29,-14,-10,-6],'#ff7b2e'); P(c,[6,-16,30,-34,23,-18,29,-14,10,-6],'#ff7b2e'); P(c,[-7,-6,-12,12,0,2,12,12,7,-6],'#ffb02e'); O(c,0,-14,10,12,'#e8433a'); O(c,0,-29,8,8,'#ff9a2e'); P(c,[-4,-35,0,-47,4,-35],'#ffe766'); },
+        apple:c=>{ O(c,0,-15,16,15,'#cf4a43'); L(c,0,-29,2,-36); leaf(c,3,-31,11); W(c,-6,-20,4,4,'#fff',0.6); },
+        watermelon:c=>{ O(c,0,-16,21,16,'#5f9e55'); for (const x of [-11,0,11]) L(c,x,-29,x*1.15,-3,'#2f6238',3); W(c,-7,-22,5,3,'#fff',0.5); },
+        pineapple:c=>{ O(c,0,-14,12,15,'#e6ad3c'); P(c,[-9,-27,-12,-40,-3,-33,0,-43,4,-33,12,-40,9,-27],'#6f9d55'); for (const x of [-6,3]) { L(c,x,-22,x+7,-7,'#9a6a22'); L(c,x+7,-22,x,-7,'#9a6a22'); } },
+        moonberry:c=>{ W(c,0,-16,22,22,'#8fa8ff',0.45); for (const [x,y] of [[-8,-10],[8,-10],[0,-22]]) { O(c,x,y,10,10,'#6b73d6'); W(c,x-3,y-3,3,3,'#fff',0.85); } leaf(c,0,-32,10); },
+        dragonfruit:c=>{ O(c,0,-17,15,17,'#e2508f'); for (const [x,y,d] of [[-12,-24,-1],[12,-24,1],[-14,-12,-1],[14,-12,1],[0,-32,1]]) P(c,[x,y,x+d*10,y-10,x+d*2,y+6],'#8fd06a'); W(c,-5,-22,4,5,'#fff',0.6); },
+        starfruit:c=>{ W(c,0,-20,25,24,'#c79bff',0.55); P(c,star(23,10,-20),'#ffe766'); P(c,star(11,5,-20),'#ff9fd2'); W(c,-4,-25,4,4,'#fff',0.9); },
+        sunfruit:c=>{ W(c,0,-20,26,25,'#ffd23f',0.6); P(c,star(25,16,-20),'#ff9a2e'); O(c,0,-20,15,15,'#ffd23f'); P(c,[-9,-33,-10,-43,-4,-37,0,-45,4,-37,10,-43,9,-33],'#fff0a0'); W(c,-5,-25,5,4,'#fff',0.85); },
         strawberry:c=>{ P(c,[-14,-22,0,-27,14,-22,9,-8,0,0,-9,-8],'#e0685c'); leaf(c,0,-24,-13); leaf(c,0,-24,13); for (const [x,y] of [[-6,-17],[5,-18],[0,-10]]) L(c,x,y,x+1,y+2,'#fbe3a0'); },
         carrot:c=>{ P(c,[-9,-24,9,-24,1,0],'#e8944f'); leaf(c,0,-24,-11); leaf(c,0,-24,11); L(c,0,-24,0,-38,'#587d4b'); L(c,-6,-16,1,-15); L(c,-2,-8,4,-9); },
         tomato:c=>{ O(c,0,-14,15,13,'#d95f4e'); leaf(c,0,-26,-10); leaf(c,0,-26,10); W(c,-6,-19,4,3,'#fff',0.6); },
@@ -5905,14 +5965,13 @@
       const GROUND = {forest:'#94ad72',plot:'#c49a6c',market:'#dcc08e',city:'#bdb7ad',garden:'#a9c089',beach:'#ecd39a'};
       const fit = () => Math.min(charScale()*1.15, Math.max(0.36, viewW/900));
       drawBackground = function (time, prog) {
-        oldBg(time, prog);
         if (scene === 'home') return;
         PR = prog; const k = fit(), sc = charScale();
         if (scene === 'forest') { for (let i=0;i<11;i++) put('pine', 0.05+i*0.09, 0.73+hash2D(i)*0.04, k*(0.65+hash2D(i+4)*0.35)); W(ctx,viewW/2,viewH*0.78,viewW*0.55,viewH*0.09,'#c5d4ad',0.75); [['oak',0.09],['pine',0.3],['oak',0.7],['pine',0.91]].forEach(([t,x])=>put(t,x,0.85,k*1.25)); put('bench',0.5,0.85,sc); for (const x of [0.17,0.43,0.58,0.83]) put('bush',x,0.855,sc*0.8); }
         if (scene === 'city') { for (let i=0;i<8;i++) put('house', 0.08+i*0.12, 0.85, k*1.15, 0, i); put('shop',0.25,0.85,sc*1.05); put('fountain',0.55,0.85,sc); put('bench',0.75,0.85,sc); }
         if (scene === 'garden') { for (let i=0;i<14;i++) put('bush', 0.05+i*0.07, 0.8, k*1.5); for (let i=0;i<17;i++) put('flower', 0.07+i*0.054, 0.815+(i%2)*0.025, k*0.8, Math.sin(time*2+i)*1.5); put('stall',0.2,0.85,sc*0.8,0,1); put('flower',0.2,0.805,sc); put('well',0.5,0.85,sc); put('bench',0.8,0.85,sc); }
         if (scene === 'beach') {
-          const sea = viewH*0.66; R(ctx,0,sea,viewW,viewH*0.19,worldState.nightTheme?'#34557a':'#8ec3d6',41);
+          const sea = viewH*0.66; { const c = worldState.nightTheme ? '52,85,122' : '142,195,214', g = ctx.createLinearGradient(0,0,viewW*0.45,0); g.addColorStop(0,`rgba(${c},0)`); g.addColorStop(1,`rgb(${c})`); ctx.fillStyle = g; ctx.fillRect(0,sea,viewW,viewH*0.19); }
           for (let i=0;i<14;i++) { const x=((i*0.137+time*0.015)%1)*viewW, y=sea+viewH*(0.025+(i%4)*0.038); L(ctx,x,y,x+12,y-4,'#eef8fa'); L(ctx,x+12,y-4,x+24,y,'#eef8fa'); }
           O(ctx,viewW*0.8,viewH*0.24,24*sc,24*sc,worldState.nightTheme?'#fff3c4':'#f6cd5c',42);
           put('palm',0.09,0.85,k*1.1); put('cart',0.27,0.85,sc); put('umbrella',0.68,0.85,sc); put('bench',0.74,0.85,sc*0.85);
@@ -5948,12 +6007,18 @@
             else { put(b.k,nx,0.85,m,Math.abs(Math.sin(time*4+i))*7); spark(nx+0.025,0.78); }
           });
         }
-        for (const w of wild) if (w.at < now) { if (w.next) { w.k = w.next; w.next = null; } put(w.k,w.nx,0.852,sc*0.8,Math.abs(Math.sin(time*3+w.nx*9))*5); spark(w.nx+0.022,0.8); }
+        for (const w of wild) if (w.at < now) { if (w.next) { w.k = w.next; w.next = null; } const t = FRUIT[w.k]?.[1] ?? -1, big = [0.8,1.25,1.45,1.9][t+1], lift = Math.abs(Math.sin(time*3+w.nx*9))*5 + (t === 2 ? 14 : 0); if (t > 0) aura(toX(w.nx), toY(0.852)-lift-18*sc*big, sc*big, t, time); put(w.k,w.nx,0.852,sc*big,lift); if (t < 1) spark(w.nx+0.022,0.8); }
       };
       const oldChibi = drawChibi;
       drawChibi = function (ch, time, opts) {
         oldChibi(ch, time, opts);
-        const hat = ch.isLocal ? save.hat : remoteHat;
+        const hat = ch.isLocal ? save.hat : ch === remote ? remoteHat : '', pal = ch.isLocal ? save.buddy : ch === remote ? remoteBuddy : '';
+        const time2 = performance.now() / 1000, k2 = charScale();
+        if (HATS[hat]?.[1] === 2) aura(toX(ch.nx), toY(ch.ny) - 68 * k2, k2 * 0.6, 2, time2);
+        if (BUDDIES[pal]) {
+          const bx = ch.nx - ch.facing * 40 * k2 / viewW, lift = (52 + Math.sin(time2 * 3) * 6) * k2;
+          aura(toX(bx), toY(ch.ny) - lift - 12 * k2, k2 * 0.65, BUDDIES[pal][1], time2); put(pal, bx, ch.ny, k2, lift);
+        }
         if (ART[hat]) put(hat, ch.nx, ch.ny, charScale()*0.95, (57-(ch.lastBob||0))*charScale());
       };
       const oldBubbles = drawOverheadBubbles;
@@ -5962,6 +6027,7 @@
         if (ch !== player) return;
         const now = performance.now(), dt = Math.min(0.05, (now-(drawOverheadBubbles.last||now))/1000), sc = charScale(); drawOverheadBubbles.last = now;
         if (scene === 'market') {
+          ctx.save(); ctx.translate(viewW, 0); off = 1;
           if ((npcWait -= dt) <= 0 && npcs.length < 3) { npcs.push({nx:0.05, stop:0.38+Math.random()*0.24, who:Math.floor(Math.random()*7), wait:1.5, done:false}); npcWait = 3+Math.random()*4; }
           for (const n of npcs) {
             if (n.done || n.nx < n.stop) n.nx += dt*0.09;
@@ -5973,11 +6039,12 @@
             if (n.say) { O(ctx,toX(n.nx),toY(0.85)-95*sc,20*sc,17*sc,'#fffaf0',60); if (n.say === 'none') label('…',n.nx,0.85-92*sc/viewH); else put(n.say,n.nx,0.85,sc*0.7,83*sc); }
           }
           npcs = npcs.filter(n => n.nx < 0.95);
+          ctx.restore(); off = 0;
         }
         floats = floats.filter(f => (f.t += dt) < 1.6);
         for (const f of floats) {
           ctx.save(); ctx.globalAlpha = Math.min(1,(1.6-f.t)*2); ctx.font = `800 ${f.big?21:16}px system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#fffaf0'; ctx.fillStyle = '#4a2f20';
-          const half = ctx.measureText(f.text).width/2+36, x = Math.max(half,Math.min(viewW-half,toX(f.nx))), y = toY(f.ny)-f.t*30;
+          const half = ctx.measureText(f.text).width/2+36, x = Math.max(cam*viewW+half,Math.min((cam+1)*viewW-half,toX(f.nx))), y = toY(f.ny)-f.t*30;
           ctx.strokeText(f.text,x,y); ctx.fillText(f.text,x,y);
           if (ART[f.item]) { ctx.translate(x+half-20,y+4); ctx.scale(0.6,0.6); ART[f.item](ctx); }
           ctx.restore();
@@ -5995,7 +6062,7 @@
       function bedFx(i, old, next, who) {
         const type = !old && next ? 'plant' : old && !next ? 'harvest' : old && next && next.wet && !old.wet ? 'water' : null;
         if (!type || scene !== 'plot') return;
-        const k = (next || old).k, ch = who === 'me' ? player : remote, nx = bedX(i);
+        const k = (next || old).k, ch = who === 'me' ? player : remote, nx = bedX(i) + 6;
         addFx({type, i, k, ch, dur: type === 'water' ? 1.6 : 1.1});
         ch.scaleX = 1.22; ch.scaleY = 0.76; ch.facing = nx >= ch.nx ? 1 : -1;
         spawnDust(nx, 0.85, type === 'water' ? 3 : 14);
@@ -6046,7 +6113,7 @@
         const n = k === 'coin' ? 10 : 1, what = k === 'coin' ? n + ' coins' : nice(k);
         if (kind === 'give') { if (k === 'coin') save.coins += n; else give(k, n); }
         appendChatLine({text: kind === 'give' ? `${remote.username} gave you ${what}. It's yours now.` : `${remote.username} shared ${what} with you.`, isSystem:true});
-        if (remoteScene === scene) { playShare(kind, k, n, remote, player); reaction(kind); }
+        { playShare(kind, k, n, remote, player); reaction(kind); }
         ui();
       }
 
@@ -6104,7 +6171,7 @@
         const sprite = (k, x, y, s) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ART[k.replace(/_s$/, '')](ctx); ctx.restore(); };
         fx = fx.filter(f => (f.t += dt) < f.dur);
         for (const f of fx) {
-          const p = f.t / f.dur, x = f.i === undefined ? 0 : toX(bedX(f.i)), y = toY(0.85);
+          const p = f.t / f.dur, x = f.i === undefined ? 0 : toX(bedX(f.i) + 6), y = toY(0.85);
           if (f.type === 'plant') {
             for (let j = 0; j < 7; j++) { const q = Math.min(1, p*1.8 - j*0.08); if (q > 0 && q < 1) dot(x + (j-3)*6*sc, y - (1-q*q)*70*sc, 3*sc, '#6b4a2c'); }
           } else if (f.type === 'water') {
@@ -6129,7 +6196,7 @@
       };
 
       const oldActive = isPartnerActive, oldPacket = handleNetPacket;
-      isPartnerActive = () => oldActive() && (demoPartner || remoteScene === scene);
+      isPartnerActive = () => oldActive();
       handleNetPacket = function (p) {
         if (!net.room || !Array.isArray(p)) return;
         const fresh = !remoteConnected;
@@ -6138,17 +6205,110 @@
         else if (p[0] === 27 || p[0] === 28) setEquipmentFromPacket(p);
         else if (p[0] === 12) { remoteHeldItem = ''; remotePetEquipped = false; remoteCarRide = false; }
         else if (p[0] === 21 && Array.isArray(p[1])) p[1].slice(0,8).forEach((b,i) => { if (b && CROPS[b.k] && !save.plot[i]) save.plot[i] = b; });
-        else if (p[0] === 22 && p[1] >= 0 && p[1] < 8 && (!p[2] || CROPS[p[2].k])) { const old = save.plot[p[1]]; save.plot[p[1]] = p[2]; if (remoteScene === scene) bedFx(p[1], old, p[2], 'them'); }
-        else if (p[0] === 23) remoteHat = ['bow','straw','top','crown'].includes(p[1]) ? p[1] : '';
+        else if (p[0] === 29) { (save.cool ||= {})[p[1]] = +p[2]; persist(); tx(net.conn, p); }
+          else if (p[0] === 22 && p[1] >= 0 && p[1] < 8 && (!p[2] || CROPS[p[2].k])) { const old = save.plot[p[1]]; save.plot[p[1]] = p[2]; bedFx(p[1], old, p[2], 'them'); }
+        else if (p[0] === 23) remoteHat = Object.hasOwn(HATS, p[1]) ? p[1] : '';
+        else if (p[0] === 30) remoteBuddy = Object.hasOwn(BUDDIES, p[1]) ? p[1] : '';
         oldPacket(p);
         if (p[0] === 24) receiveShare(p[1], p[2]);
         if (p[0] === 20 && tab === 'bag') ui();
         if (fresh || p[0] === 2) {
-          netSend([20, scene]); netSend([21, save.plot]); netSend([23, save.hat]);
+          netSend([20, scene]); netSend([21, save.plot]); netSend([23, save.hat]); netSend([30, save.buddy || '']);
           netSend([27, save.held || '']); netSend([28, save.petEquipped ? 1 : 0, save.carRide ? 1 : 0]);
         }
         persist();
       };
+      const extra = Object.assign(createPlayerState(false), {charId: 3, seen: 0});
+      let partnerScene = () => remoteScene, thirdScene = 'home', thirdName = 'Third friend';
+      const tx = (c, p) => { if (c && c.open) c.send(p); };
+      const baseSend = netSend, basePacket = handleNetPacket;
+      netSend = p => { baseSend(p); if (![9, 24, 26].includes(p[0])) tx(net.third, p); };
+      handleNetPacket = p => {
+        if (!Array.isArray(p)) return;
+        if (p[0] === 41) { net.isThird = true; player.charId = 3; return; }
+        if (p[0] === 40) { Object.assign(extra, {username: p[1], targetNx: p[2], targetNy: p[3], facing: p[4], scene: p[5], vx: p[6], grounded: p[7], seen: Date.now()}); return; }
+        if (p[0] === 42) { appendChatLine({username: p[1], color: '#7cbf9e', text: p[2]}); return; }
+        if (net.isThird && [9, 24, 26].includes(p[0])) return;
+        if (p[0] === 1) tx(net.third, [40, remote.username, p[1]/1000, p[2]/1000, p[5], partnerScene(), p[3]/1000, !!(p[7] & 1)]);
+        if (p[0] === 3) tx(net.third, [42, remote.username, String(p[1])]);
+        if (p[0] === 22 || p[0] === 29) tx(net.third, p);
+        if (p[0] === 29) { (save.cool ||= {})[p[1]] = +p[2]; persist(); return; }
+        basePacket(p);
+      };
+      function setupThird(c) {
+        if (net.third && net.third.open) { c.on('open', () => c.close()); return; }
+        net.third = c;
+        c.on('open', () => { [[41], [2, player.username, player.charId], [20, scene], [21, save.plot], [23, save.hat]].forEach(p => tx(c, p)); appendChatLine({text: 'A third friend joined.', isSystem: true}); });
+        c.on('data', p => {
+          if (!Array.isArray(p)) return;
+          if (p[0] === 2) thirdName = String(p[1]).slice(0, 16);
+          else if (p[0] === 20) thirdScene = String(p[1]);
+          else if (p[0] === 3) { const text = String(p[1]); appendChatLine({username: thirdName, color: '#7cbf9e', text}); tx(net.conn, [42, thirdName, text]); }
+          else if (p[0] === 22 && p[1] >= 0 && p[1] < 8 && (!p[2] || CROPS[p[2].k])) { save.plot[p[1]] = p[2]; persist(); tx(net.conn, p); }
+          else if (p[0] === 1) {
+            const q = [40, thirdName, p[1]/1000, p[2]/1000, p[5], thirdScene, p[3]/1000, !!(p[7] & 1)];
+            handleNetPacket(q); tx(net.conn, q);
+          }
+        });
+        c.on('close', () => { extra.seen = 0; net.third = null; });
+      }
+      function drawThird(time) {
+        if (Date.now() - extra.seen > 3000) return;
+        extra.nx += (extra.targetNx - extra.nx) * 0.25; extra.ny += (extra.targetNy - extra.ny) * 0.25;
+        updateCharAnimation(extra, 1/60, time); drawChibi(extra, time);
+        ctx.save(); ctx.font = '600 13px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#4a3b30'; ctx.fillText(extra.username, toX(extra.nx), toY(extra.ny) + 16); ctx.restore();
+      }
+      drawThirdHook = drawThird;
+      const REG = ['home','market','city','forest','forest','garden','plot','beach'];
+      const NAME = ['Village','Market','Shops','Forest','Woods','Garden','Farm','Coast'];
+      const LAND = ['#a9c089','#dcc08e','#bdb7ad','#94ad72','#86a268','#a9c089','#c49a6c','#ecd39a'];
+      const keys8 = Object.keys(CROPS);
+      const wildBy = REG.map((r, i) => (r === 'forest' ? [0.1,0.23,0.36,0.64,0.77,0.9] : r === 'beach' ? [0.15,0.4,0.62,0.85] : []).map((nx, j) => ({nx, id: i + '_' + j, get k() { return r === 'beach' ? 'shell' : fruitAt(save.cool?.[this.id] || 0, fruitAt0(i*97+j*13+5, keys8[Math.floor(hash2D(i*31+j) * keys8.length)])); }, get at() { return save.cool?.[this.id] || 0; }})));
+      platforms.push({nx:0.035, ny:0.85, nw:7.93, nh:0.04, style:'wood', seed:5});
+      let mapOpen = false, here = 0;
+      function drawMap() {
+        map.innerHTML = `<button>Map (M)</button>` + (mapOpen ? `<div style="position:relative;display:flex;background:#8ec3d6;padding:12px 8px;border:2px solid #4a3b30;border-radius:30px;font:600 10px system-ui">${NAME.map((n, i) => `<span style="background:${LAND[i]};padding:8px 2px;width:40px;text-align:center">${ico(NAV[REG[i]])}<br>${n}</span>`).join('')}<b id="me" style="position:absolute;top:0;color:#b3261e;font-size:16px">▼</b></div>` : '');
+      }
+      map.onclick = e => { if (e.target.closest('button')) { mapOpen = !mapOpen; drawMap(); } };
+      function hills(base, amp, color, speed) {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, viewH);
+        for (let x = 0; x <= viewW + 24; x += 24) { const u = (x / viewW + cam * speed) * 5; ctx.lineTo(x, viewH * (base - amp * (Math.sin(u) * 0.6 + Math.sin(u * 2.3) * 0.4))); }
+        ctx.lineTo(viewW, viewH); ctx.fill();
+      }
+      worldHook = (dt, time, prog) => {
+        const goal = Math.max(0, Math.min(7, player.nx - 0.5));
+        cam += (goal - cam) * Math.min(1, dt * 6);
+        const now = Math.max(0, Math.min(7, Math.floor(player.nx)));
+        if (now !== here) { here = now; tab = null; npcs = []; ui(); }
+        oldBg(time, prog);
+        hills(0.72, 0.05, worldState.nightTheme ? '#34405f88' : '#b9cdb488', 0.25);
+        hills(0.79, 0.035, worldState.nightTheme ? '#2c3a4e99' : '#9fbb8f99', 0.5);
+        ctx.translate(-cam * viewW, 0);
+        const g = ctx.createLinearGradient(0, 0, 8 * viewW, 0);
+        LAND.forEach((c, i) => { g.addColorStop((i + 0.2) / 8, c); g.addColorStop((i + 0.8) / 8, c); });
+        const y = toY(0.85);
+        ctx.fillStyle = g; ctx.fillRect(0, y, 8 * viewW, viewH - y);
+        if (worldState.nightTheme) { ctx.fillStyle = '#23294a66'; ctx.fillRect(0, y, 8 * viewW, viewH - y); }
+        const first = Math.floor(cam), last = Math.min(7, first + 1), sc = charScale();
+        for (let i = first; i <= last; i++) {
+          ctx.save(); ctx.translate(i * viewW, 0); scene = REG[i]; wild = wildBy[i];
+          drawBackground(time, prog);
+          if (i === 0) { const ground = platforms.pop(); oldPlat(prog); platforms.push(ground); }
+          drawProps(time, prog);
+          ctx.restore();
+        }
+        // seeded scenery, densest where regions meet
+        for (let j = Math.max(1, Math.floor((cam - 0.2) * 14)); j < Math.min(111, (cam + 1.2) * 14); j++) {
+          const nx = (j + hash2D(j) * 0.7) / 14, f = nx % 1, h = hash2D(j + 99);
+          if (f < 0.09 || f > 0.91) put(h < 0.4 ? 'pine' : h < 0.75 ? 'bush' : 'flower', nx, 0.85, sc * (0.55 + hash2D(j + 7) * 0.45));
+          ctx.fillStyle = h < 0.2 ? '#8d8a80' : '#5f7d4a';
+          ctx.beginPath(); ctx.ellipse(toX(nx), y + 14 + h * 30, h < 0.2 ? 7 : 2, h < 0.2 ? 4 : 7, 0, 0, 7); ctx.fill();
+        }
+        scene = REG[here]; wild = wildBy[here];
+        const me = document.getElementById('me');
+        if (me) me.style.left = (8 + player.nx * 40 - 8) + 'px';
+      };
+      drawMap();
       ui();
 
       window.onload = function () {
