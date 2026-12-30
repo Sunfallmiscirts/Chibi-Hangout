@@ -592,6 +592,43 @@
     #skh-npc-panel.open, #skh-npc-story-panel.open { right: auto; width: 44vw !important; max-height: 62dvh !important; }
   }
   @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+
+    #custom-animation-modal{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(24,22,20,.58);touch-action:pan-y}
+    #custom-animation-modal.open{display:flex}
+    #custom-animation-window{width:min(860px,100%);max-height:min(92dvh,900px);display:flex;flex-direction:column;gap:10px;padding:15px;background:#fffaf0;color:#4a3b30;border:2px solid #4a3b30;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.28);font:13px system-ui;overflow:hidden}
+    #custom-animation-window button,#custom-animation-window input,#custom-animation-window select,#custom-animation-window textarea{font:inherit}
+    #custom-animation-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #custom-animation-header h2{font-size:18px;margin:0}
+    #custom-animation-close{border:0;border-radius:8px;background:#eadfce;color:#4a3b30;padding:7px 11px;font-weight:800}
+    #custom-animation-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;max-height:148px;overflow:auto;overscroll-behavior:contain;padding:2px}
+    .custom-animation-card{display:flex;align-items:center;gap:7px;min-width:0;padding:7px;background:#f4ecdf;border:1px solid #d8c8ae;border-radius:10px}
+    .custom-animation-card-main{flex:1;min-width:0}
+    .custom-animation-card-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .custom-animation-card-meta{font-size:10px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .custom-animation-card button{border:1px solid #b9a58a;background:#fffaf0;color:#4a3b30;border-radius:7px;padding:5px 7px;font-size:11px;font-weight:700}
+    #custom-animation-fields{display:grid;grid-template-columns:minmax(120px,1fr) minmax(180px,1.1fr) auto auto;gap:7px;align-items:center}
+    #custom-animation-name,#custom-animation-reference,#custom-animation-file-label{min-width:0;border:1px solid #c8b99f;background:#fffdf8;color:#4a3b30;border-radius:8px;padding:8px}
+    #custom-animation-file{display:none}
+    #custom-animation-code{width:100%;min-height:210px;max-height:34dvh;resize:vertical;padding:10px;border:1px solid #9f8c73;border-radius:10px;background:#272522;color:#f6ead7;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text;touch-action:pan-y;tab-size:2}
+    #custom-animation-help{font-size:11px;line-height:1.45;color:#705d48;background:#f4ecdf;border-radius:9px;padding:8px;max-height:90px;overflow:auto;touch-action:pan-y}
+    #custom-animation-footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    #custom-animation-status{flex:1;min-width:160px;font-size:11px;color:#705d48}
+    .custom-animation-action{border:1px solid #9e896b;border-radius:8px;padding:8px 10px;background:#f7efe2;color:#4a3b30;font-weight:750}
+    .custom-animation-action.primary{background:#ffd97a;border-color:#4a3b30}
+    #open-custom-animation-editor{width:100%;background:rgba(255,217,122,.2);border:1px solid rgba(255,217,122,.5);color:#fff;border-radius:8px;padding:7px 9px;font-weight:750}
+    #custom-emote-grid{max-height:100px;overflow-y:auto;overscroll-behavior:contain}
+    #emote-drawer{max-height:min(58dvh,440px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+    #emote-drawer button,#custom-animation-modal button{touch-action:manipulation}
+    @media(max-width:600px){
+      #custom-animation-modal{padding:6px;align-items:flex-start}
+      #custom-animation-window{max-height:calc(100dvh - 12px);padding:10px;gap:8px}
+      #custom-animation-library{max-height:120px;grid-template-columns:1fr}
+      #custom-animation-fields{grid-template-columns:1fr 1fr}
+      #custom-animation-fields #custom-animation-name{grid-column:1/-1}
+      #custom-animation-code{min-height:190px;max-height:32dvh;font-size:11px}
+      #custom-animation-help{max-height:74px}
+    }
+
 </style>
 </head>
 <body>
@@ -688,7 +725,41 @@
         <button class="drawer-chip p2p-chip" data-pair="headpat">Headpat</button>
         <button id="demo-partner-btn" class="drawer-chip" type="button">Demo Partner</button>
       </div>
+
+      <span class="pop-label">Custom Animations</span>
+      <div id="custom-emote-grid" class="drawer-grid"></div>
+      <button id="open-custom-animation-editor" type="button">Open Animation Studio</button>
     </div>
+  </div>
+
+  <div id="custom-animation-modal" aria-hidden="true">
+    <section id="custom-animation-window" role="dialog" aria-modal="true" aria-labelledby="custom-animation-title">
+      <div id="custom-animation-header"><h2 id="custom-animation-title">Animation Studio</h2><button id="custom-animation-close" type="button">Close</button></div>
+      <div class="pop-label">Saved animations · shared animations are saved on this device too</div>
+      <div id="custom-animation-library"></div>
+      <div id="custom-animation-fields">
+        <input id="custom-animation-name" maxlength="32" placeholder="Animation name" autocomplete="off" />
+        <select id="custom-animation-reference" aria-label="Premade animation reference">
+          <option value="">Choose a premade reference…</option>
+          <option value="wave">Wave</option><option value="dance">Dance</option><option value="sit">Sit</option><option value="sleep">Sleep</option>
+          <option value="heart">Heart</option><option value="cheer">Cheer</option><option value="spin">Spin</option><option value="blush">Blush</option>
+          <option value="highfive">High-Five (partner)</option><option value="hug">Hug (partner)</option><option value="hold">Hold Hands (partner)</option>
+          <option value="piggyback">Piggyback (partner)</option><option value="boop">Boop (partner)</option><option value="headpat">Headpat (partner)</option>
+          <option value="plane">Paper Plane action</option><option value="bubbles">Bubbles action</option><option value="hopdash">Hop-Dash action</option>
+        </select>
+        <button id="custom-animation-load-reference" class="custom-animation-action" type="button">Load Example</button>
+        <label id="custom-animation-file-label" for="custom-animation-file" style="cursor:pointer;text-align:center;font-weight:750">Upload .txt / .json<input id="custom-animation-file" type="file" accept=".txt,.json,text/plain,application/json" /></label>
+      </div>
+      <textarea id="custom-animation-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste an SKH animation JSON document here…"></textarea>
+      <div id="custom-animation-help"><b>Animation data format:</b> keyframe <code>at</code> values are seconds; <code>ease</code> can be <code>smooth</code>, <code>linear</code>, or <code>step</code>. Pose fields: <code>bodyY</code>, <code>bodyTilt</code>, <code>headTilt</code>, <code>scaleX</code>, <code>scaleY</code>, <code>spinX</code>, <code>legSwing</code>, <code>blush</code> (0–1), <code>legMode</code> (stand/sit/bench/tuck/ride/drive), and <code>face</code> (normal/happy/sleep/cozy/cheer/surprised/wink). Arms use <code>elbow:[x,y]</code> and <code>hand:[x,y]</code>; arm mode is null, point, or pet. Coordinates are character-local pixels (negative Y is up); rotations are radians. Use <code>tracks.self</code> and <code>tracks.partner</code>. Set <code>pair.gap</code>, <code>pair.formation</code> (none/hold_hands/piggyback), and <code>pair.rider</code>. Timed <code>events</code> support heart, star, paper_plane, bubbles, hop_dash, and sounds (chime/jump/clap/pop/dash/step/purr/paper). This accepts data only; it never executes JavaScript.</div>
+      <div id="custom-animation-footer">
+        <button id="custom-animation-validate" class="custom-animation-action" type="button">Validate</button>
+        <button id="custom-animation-preview" class="custom-animation-action" type="button">Preview</button>
+        <button id="custom-animation-save" class="custom-animation-action primary" type="button">Save Animation</button>
+        <button id="custom-animation-download" class="custom-animation-action" type="button">Download Code</button>
+        <span id="custom-animation-status" role="status">Choose a reference or paste animation data.</span>
+      </div>
+    </section>
   </div>
 
   <div id="mobile-controls">
@@ -1651,6 +1722,7 @@
           emoteTimer: 0,
           emoteDuration: 1,
           emoteImpactDone: false,
+          customAnim: null,
           pairTargetNx: null,
           benchSeat: 0,
           holdingHands: false,
@@ -2156,7 +2228,602 @@
         playSound('chime');
       }
 
+
+      const CUSTOM_ANIMATION_STORAGE_KEY = 'skh_custom_animations_v1';
+      const CUSTOM_ANIMATION_MAX_CODE = 18000;
+      let customAnimations = [];
+      let customAnimationPreviewDefinition = null;
+      let customAnimationEditingId = null;
+      const CUSTOM_ANIMATION_DEFAULT_POSE = {
+        bodyY: 0, bodyTilt: 0, headTilt: 0, scaleX: 1, scaleY: 1, spinX: 1,
+        legMode: 'stand', legSwing: 0, face: 'normal', blush: 0.48,
+        backArm: { elbow: [-12, -26], hand: [-13, -20], mode: null },
+        frontArm: { elbow: [12, -26], hand: [13, -20], mode: null }
+      };
+
+      function customClamp(value, min, max, fallback) {
+        const n = Number(value);
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+      }
+
+      function customClone(value) {
+        return JSON.parse(JSON.stringify(value));
+      }
+
+      function customNormalizeArm(input, previous) {
+        const base = customClone(previous);
+        if (!input || typeof input !== 'object' || Array.isArray(input)) return base;
+        if (Array.isArray(input.elbow)) {
+          base.elbow = [customClamp(input.elbow[0], -70, 70, base.elbow[0]), customClamp(input.elbow[1], -90, 15, base.elbow[1])];
+        }
+        if (Array.isArray(input.hand)) {
+          base.hand = [customClamp(input.hand[0], -75, 75, base.hand[0]), customClamp(input.hand[1], -95, 25, base.hand[1])];
+        }
+        if (input.mode === null || ['pet', 'point'].includes(input.mode)) base.mode = input.mode;
+        return base;
+      }
+
+      function customNormalizePose(input, previous) {
+        const out = customClone(previous || CUSTOM_ANIMATION_DEFAULT_POSE);
+        if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
+        const numeric = {
+          bodyY: [-28, 28], bodyTilt: [-1.4, 1.4], headTilt: [-1.2, 1.2],
+          scaleX: [0.55, 1.7], scaleY: [0.55, 1.7], spinX: [-1, 1], legSwing: [-24, 24], blush: [0, 1]
+        };
+        for (const [key, range] of Object.entries(numeric)) {
+          if (Object.prototype.hasOwnProperty.call(input, key)) out[key] = customClamp(input[key], range[0], range[1], out[key]);
+        }
+        if (['stand', 'sit', 'bench', 'tuck', 'ride', 'drive'].includes(input.legMode)) out.legMode = input.legMode;
+        if (['normal', 'happy', 'sleep', 'cozy', 'cheer', 'surprised', 'wink'].includes(input.face)) out.face = input.face;
+        if (input.backArm) out.backArm = customNormalizeArm(input.backArm, out.backArm);
+        if (input.frontArm) out.frontArm = customNormalizeArm(input.frontArm, out.frontArm);
+        return out;
+      }
+
+      function normalizeCustomAnimation(input, overrides = {}) {
+        let raw = input;
+        if (typeof raw === 'string') {
+          if (raw.length > CUSTOM_ANIMATION_MAX_CODE) throw new Error('The animation file is too large. Keep it under 18 KB.');
+          try { raw = JSON.parse(raw); } catch (_) { throw new Error('The animation code is not valid JSON.'); }
+        }
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Animation data must be a JSON object.');
+        if (raw.format && raw.format !== 'skh-animation') throw new Error('Unknown animation format. Use format "skh-animation".');
+        if (Number(raw.version || 1) !== 1) throw new Error('Only animation format version 1 is supported.');
+        const duration = customClamp(raw.duration, 0.15, 30, 2);
+        const sourceTracks = raw.tracks && typeof raw.tracks === 'object' ? raw.tracks : {};
+        const tracks = {};
+        for (const role of ['self', 'partner']) {
+          const source = Array.isArray(sourceTracks[role]) ? sourceTracks[role] : (role === 'self' && Array.isArray(raw.keyframes) ? raw.keyframes : []);
+          if (source.length > 80) throw new Error('Each character track can contain up to 80 keyframes.');
+          let previous = customClone(CUSTOM_ANIMATION_DEFAULT_POSE);
+          const orderedFrames = source.slice().sort((a, b) => (Number(a && a.at) || 0) - (Number(b && b.at) || 0));
+          tracks[role] = orderedFrames.map(frame => {
+            if (!frame || typeof frame !== 'object' || Array.isArray(frame)) throw new Error('A keyframe must be an object.');
+            const at = customClamp(frame.at, 0, duration, NaN);
+            if (!Number.isFinite(at)) throw new Error('Every keyframe needs a valid at time.');
+            const poseInput = frame.pose && typeof frame.pose === 'object' ? frame.pose : {};
+            previous = customNormalizePose(poseInput, previous);
+            return { at, ease: ['linear', 'smooth', 'step'].includes(frame.ease) ? frame.ease : 'smooth', pose: customClone(previous) };
+          }).map(frame => ({ at: frame.at, ease: frame.ease, pose: frame.pose }));
+        }
+        if (!tracks.self.length) throw new Error('Add at least one keyframe to tracks.self.');
+        const pairSource = raw.pair && typeof raw.pair === 'object' ? raw.pair : null;
+        const pair = pairSource ? {
+          gap: customClamp(pairSource.gap, 12, 180, 34),
+          formation: ['hold_hands', 'piggyback'].includes(pairSource.formation) ? pairSource.formation : 'none',
+          rider: pairSource.rider === 'partner' ? 'partner' : 'self'
+        } : null;
+        if (pair && !tracks.partner.length) tracks.partner = customClone(tracks.self);
+        const allowedEffects = ['heart', 'star', 'paper_plane', 'bubbles', 'hop_dash'];
+        const allowedSounds = ['chime', 'jump', 'clap', 'pop', 'dash', 'step', 'purr', 'paper'];
+        const eventsSource = Array.isArray(raw.events) ? raw.events : [];
+        if (eventsSource.length > 40) throw new Error('An animation can contain up to 40 timed events.');
+        const events = eventsSource.map(event => {
+          if (!event || typeof event !== 'object' || Array.isArray(event)) throw new Error('An event must be an object.');
+          const at = customClamp(event.at, 0, duration, NaN);
+          if (!Number.isFinite(at)) throw new Error('Every event needs a valid at time.');
+          const effect = allowedEffects.includes(event.effect) ? event.effect : null;
+          const sound = allowedSounds.includes(event.sound) ? event.sound : null;
+          if (!effect && !sound) throw new Error('An event needs a supported effect or sound.');
+          return {
+            at, effect, sound,
+            target: ['self', 'partner', 'midpoint'].includes(event.target) ? event.target : 'self',
+            count: Math.round(customClamp(event.count, 1, 18, 7)),
+            color: /^#[0-9a-fA-F]{6}$/.test(String(event.color || '')) ? String(event.color) : '#e88b76'
+          };
+        }).sort((a, b) => a.at - b.at);
+        const id = String(overrides.id || raw.id || ('anim_' + Math.random().toString(36).slice(2, 10))).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || ('anim_' + Math.random().toString(36).slice(2, 10));
+        const name = String(overrides.name || raw.name || 'Custom Animation').trim().slice(0, 32) || 'Custom Animation';
+        return {
+          format: 'skh-animation', version: 1, id, name, duration,
+          loop: !!raw.loop, pair, tracks, events,
+          ownerId: String(overrides.ownerId || raw.ownerId || '').slice(0, 80),
+          author: String(overrides.author || raw.author || '').slice(0, 24),
+          shared: !!(overrides.shared ?? raw.shared)
+        };
+      }
+
+      function loadCustomAnimations() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(CUSTOM_ANIMATION_STORAGE_KEY) || '[]');
+          if (!Array.isArray(parsed)) return [];
+          return parsed.slice(0, 50).map(item => normalizeCustomAnimation(item, {
+            id: item.id, ownerId: item.ownerId, author: item.author, shared: item.shared
+          }));
+        } catch (_) { return []; }
+      }
+
+      function persistCustomAnimations() {
+        try { localStorage.setItem(CUSTOM_ANIMATION_STORAGE_KEY, JSON.stringify(customAnimations.slice(0, 50))); }
+        catch (_) { appendChatLine({ text: 'Animation storage is full. Remove older custom animations to make room.', isSystem: true }); }
+      }
+
+      function getCustomAnimationDefinition(id) {
+        if (customAnimationPreviewDefinition && customAnimationPreviewDefinition.id === id) return customAnimationPreviewDefinition;
+        return customAnimations.find(item => item.id === id) || null;
+      }
+
+      function upsertCustomAnimation(definition) {
+        const index = customAnimations.findIndex(item => item.id === definition.id);
+        if (index >= 0) customAnimations[index] = definition;
+        else customAnimations.unshift(definition);
+        if (customAnimations.length > 50) customAnimations.length = 50;
+        persistCustomAnimations();
+        updateCustomAnimationDrawer();
+        renderCustomAnimationLibrary();
+      }
+
+      function receiveCustomAnimationDefinition(raw) {
+        try {
+          const definition = normalizeCustomAnimation(raw, {
+            id: raw && raw.id, ownerId: raw && raw.ownerId, author: raw && raw.author, shared: true
+          });
+          if (!definition.ownerId || definition.ownerId === String((typeof save !== 'undefined' && save.playerId) || '')) return false;
+          upsertCustomAnimation({ ...definition, shared: true });
+          return true;
+        } catch (_) { return false; }
+      }
+
+      function removeCustomAnimationById(id, ownerId, fromNetwork = false) {
+        const existing = customAnimations.find(item => item.id === id);
+        if (!existing) return false;
+        if (ownerId && existing.ownerId !== ownerId) return false;
+        customAnimations = customAnimations.filter(item => item.id !== id);
+        persistCustomAnimations();
+        updateCustomAnimationDrawer();
+        renderCustomAnimationLibrary();
+        if (!fromNetwork && existing.ownerId === String((typeof save !== 'undefined' && save.playerId) || '') && net && net.room) netSend([32, id, existing.ownerId]);
+        return true;
+      }
+
+      function sendCustomAnimationLibrary(connection) {
+        const send = packet => {
+          if (connection) { try { if (connection.open) connection.send(packet); } catch (_) {} }
+          else netSend(packet);
+        };
+        for (const definition of customAnimations) send([31, definition]);
+      }
+
+      function getCustomOtherActor(actor) {
+        if (actor === player) return remote;
+        if (actor === remote) return player;
+        if (actor === extra) return syncV2 && syncV2.role === 'host' ? player : remote;
+        return null;
+      }
+
+      function startCustomAnimationState(actor, definition, role, startTime) {
+        if (!actor || !definition) return;
+        actor.emote = null;
+        actor.emoteTimer = 0;
+        actor.customAnim = {
+          id: definition.id, role: role || 'self', startedAt: startTime,
+          lastCycle: -1, lastLocalTime: -0.001,
+          formation: definition.pair ? definition.pair.formation : 'none',
+          paired: !!definition.pair
+        };
+      }
+
+      function alignCustomPair(first, second, gap) {
+        if (!first || !second || typeof first.nx !== 'number' || typeof second.nx !== 'number') return;
+        const sc = charScale();
+        const halfGap = (gap * 0.5 * sc) / Math.max(320, viewW);
+        const mid = (first.nx + second.nx) * 0.5;
+        const dir = second.nx >= first.nx ? 1 : -1;
+        first.facing = dir;
+        second.facing = -dir;
+        if (first !== extra) first.pairTargetNx = Math.max(WALL_L_N + 0.03, Math.min(WALL_R_N - 0.03, mid - dir * halfGap));
+        if (second !== extra) second.pairTargetNx = Math.max(WALL_L_N + 0.03, Math.min(WALL_R_N - 0.03, mid + dir * halfGap));
+      }
+
+      function applyCustomPairFormation(first, second, definition, firstRole) {
+        if (!first || !second || !definition || !definition.pair) return;
+        first.benchSeat = 0;
+        second.benchSeat = 0;
+        const formation = definition.pair.formation;
+        if (formation === 'hold_hands') {
+          first.holdingHands = true;
+          second.holdingHands = true;
+          first.ridingPartner = false; second.ridingPartner = false;
+          first.carriedByPartner = false; second.carriedByPartner = false;
+        } else if (formation === 'piggyback') {
+          const riderRole = definition.pair.rider || 'self';
+          const firstIsRider = (firstRole || 'self') === riderRole;
+          const rider = firstIsRider ? first : second;
+          const carrier = firstIsRider ? second : first;
+          rider.ridingPartner = true;
+          carrier.carriedByPartner = true;
+          rider.carriedByPartner = false;
+          carrier.ridingPartner = false;
+          first.holdingHands = false; second.holdingHands = false;
+        } else {
+          first.holdingHands = false; second.holdingHands = false;
+          first.ridingPartner = false; second.ridingPartner = false;
+          first.carriedByPartner = false; second.carriedByPartner = false;
+        }
+      }
+
+      function playCustomAnimation(id, broadcast = true) {
+        const definition = getCustomAnimationDefinition(id);
+        if (!definition) return false;
+        const paired = !!definition.pair;
+        if (!paired && player.pairPartnerActor && player.pairPartnerActor.isNPC) skhNpcEndPartnerEmote(player.pairPartnerActor);
+        if (paired && !isPartnerActive()) {
+          const visitor = skhNpcPartnerEmotesEnabled ? skhNpcFindPartnerTarget() : null;
+          if (visitor) return skhNpcPlayCustomAnimationWithVisitor(definition, visitor);
+          appendChatLine({ text: skhNpcPartnerEmotesEnabled ? 'Stand near a Visitor NPC to use this partner animation.' : 'This animation needs a partner. Enable Visitor partner emotes in the Visitors panel or use Demo Partner.', isSystem: true });
+          return false;
+        }
+        cancelCustomAnimationState(player);
+        if (paired) cancelCustomAnimationState(remote);
+        const now = performance.now() / 1000;
+        startCustomAnimationState(player, definition, 'self', now);
+        if (paired) {
+          startCustomAnimationState(remote, definition, 'partner', now);
+          alignCustomPair(player, remote, definition.pair.gap);
+          applyCustomPairFormation(player, remote, definition, 'self');
+        }
+        if (broadcast && net.room) {
+          const source = net.isThird ? 'third' : (syncV2.role === 'host' ? 'host' : (syncV2.role === 'guest' ? 'guest' : 'player'));
+          netSend([33, definition.id, paired ? 1 : 0, source]);
+        }
+        return true;
+      }
+
+      function applyIncomingCustomAnimationPacket(packet) {
+        const id = String(packet[1] || '');
+        const definition = getCustomAnimationDefinition(id);
+        if (!definition) return false;
+        const source = ['host', 'guest', 'third'].includes(packet[3]) ? packet[3] : 'remote';
+        let actor = remote;
+        let partner = player;
+        if (source === 'third') {
+          actor = extra;
+          partner = syncV2.role === 'host' ? player : remote;
+        } else if (source === 'guest' && net.isThird) {
+          actor = extra;
+          partner = remote;
+        } else if (source === 'host' && net.isThird) {
+          actor = remote;
+          partner = extra;
+        }
+        if (!actor) return false;
+        cancelCustomAnimationState(actor);
+        if (definition.pair && packet[2]) cancelCustomAnimationState(partner);
+        const now = performance.now() / 1000;
+        startCustomAnimationState(actor, definition, 'self', now);
+        if (definition.pair && packet[2]) {
+          startCustomAnimationState(partner, definition, 'partner', now);
+          alignCustomPair(actor, partner, definition.pair.gap);
+          applyCustomPairFormation(actor, partner, definition, 'self');
+        }
+        return true;
+      }
+
+      function interpolateCustomPose(a, b, t) {
+        const out = customClone(a);
+        const numericKeys = ['bodyY', 'bodyTilt', 'headTilt', 'scaleX', 'scaleY', 'spinX', 'legSwing', 'blush'];
+        for (const key of numericKeys) out[key] = a[key] + (b[key] - a[key]) * t;
+        for (const armKey of ['backArm', 'frontArm']) {
+          for (const pointKey of ['elbow', 'hand']) {
+            out[armKey][pointKey] = [
+              a[armKey][pointKey][0] + (b[armKey][pointKey][0] - a[armKey][pointKey][0]) * t,
+              a[armKey][pointKey][1] + (b[armKey][pointKey][1] - a[armKey][pointKey][1]) * t
+            ];
+          }
+          if (t >= 0.5) out[armKey].mode = b[armKey].mode;
+        }
+        if (t >= 0.5) { out.legMode = b.legMode; out.face = b.face; }
+        return out;
+      }
+
+      function getCustomChibiPose(actor, time) {
+        if (!actor.customAnim) return null;
+        const definition = getCustomAnimationDefinition(actor.customAnim.id);
+        if (!definition) { actor.customAnim = null; return null; }
+        const track = definition.tracks[actor.customAnim.role] || definition.tracks.self;
+        if (!track || !track.length) return null;
+        const elapsed = Math.max(0, time - actor.customAnim.startedAt);
+        const t = definition.loop ? elapsed % definition.duration : Math.min(definition.duration, elapsed);
+        if (t <= track[0].at) return customPoseToChibiPose(track[0].pose);
+        let a = track[0], b = track[track.length - 1];
+        for (let i = 0; i < track.length - 1; i++) {
+          if (t >= track[i].at && t <= track[i + 1].at) { a = track[i]; b = track[i + 1]; break; }
+        }
+        if (a === b || b.at <= a.at) return customPoseToChibiPose(b.pose);
+        let u = Math.max(0, Math.min(1, (t - a.at) / (b.at - a.at)));
+        if (b.ease === 'smooth') u = u * u * (3 - 2 * u);
+        if (b.ease === 'step') u = 0;
+        return customPoseToChibiPose(interpolateCustomPose(a.pose, b.pose, u));
+      }
+
+      function customPoseToChibiPose(pose) {
+        const arm = value => ({ ex: value.elbow[0], ey: value.elbow[1], hx: value.hand[0], hy: value.hand[1], mode: value.mode });
+        return {
+          bodyOffY: pose.bodyY, bodyTilt: pose.bodyTilt, headTilt: pose.headTilt,
+          animScaleX: pose.scaleX, animScaleY: pose.scaleY, spinScaleX: pose.spinX,
+          legMode: pose.legMode, legSwing: pose.legSwing, faceMode: pose.face,
+          blushLevel: pose.blush, backArm: arm(pose.backArm), frontArm: arm(pose.frontArm)
+        };
+      }
+
+      function customAnimationCounterpart(actor) {
+        if (actor && actor.pairPartnerActor) return actor.pairPartnerActor;
+        if (actor === player) return remote;
+        if (actor === remote) return player;
+        if (actor === extra) return net.isThird || (typeof syncV2 !== 'undefined' && syncV2.role === 'guest') ? remote : player;
+        return null;
+      }
+
+      function cancelCustomAnimationState(actor) {
+        if (!actor || !actor.customAnim) return;
+        const state = actor.customAnim;
+        const other = customAnimationCounterpart(actor);
+        actor.customAnim = null;
+        if (state.paired && other && other.customAnim && other.customAnim.id === state.id && other.customAnim.paired) other.customAnim = null;
+        if (state.paired) {
+          for (const character of [actor, other]) {
+            if (!character) continue;
+            character.holdingHands = false;
+            character.ridingPartner = false;
+            character.carriedByPartner = false;
+          }
+        }
+      }
+
+      function fireCustomAnimationEvent(actor, event) {
+        const other = customAnimationCounterpart(actor);
+        let nx = actor.nx, ny = actor.ny - 0.05;
+        if (event.target === 'partner' && other) { nx = other.nx; ny = other.ny - 0.05; }
+        else if (event.target === 'midpoint' && other) { nx = (actor.nx + other.nx) * 0.5; ny = (actor.ny + other.ny) * 0.5 - 0.05; }
+        if (event.effect === 'heart' || event.effect === 'star') spawnBurst(nx, ny, event.effect, event.count, event.color);
+        else if (event.effect === 'paper_plane') spawnPaperPlane(nx, ny, actor.facing, false);
+        else if (event.effect === 'bubbles') spawnBubbles(nx, ny, actor.facing, false);
+        else if (event.effect === 'hop_dash') { if (actor === player) doHopDash(actor.facing); else { spawnDust(actor.nx, actor.ny, 6); playSound('dash'); } }
+        if (event.sound && event.effect !== 'hop_dash') playSound(event.sound);
+      }
+
+      function updateCustomAnimationRuntime(actor, time) {
+        const state = actor.customAnim;
+        if (!state) return;
+        const definition = getCustomAnimationDefinition(state.id);
+        if (!definition) { cancelCustomAnimationState(actor); return; }
+        const elapsed = Math.max(0, time - state.startedAt);
+        if (!definition.loop && elapsed >= definition.duration) {
+          cancelCustomAnimationState(actor);
+          return;
+        }
+        const cycle = definition.loop ? Math.floor(elapsed / definition.duration) : 0;
+        const localTime = definition.loop ? elapsed % definition.duration : Math.min(elapsed, definition.duration);
+        if (state.role === 'self') {
+          for (const event of definition.events) {
+            const fired = cycle > state.lastCycle ? event.at <= localTime : event.at > state.lastLocalTime && event.at <= localTime;
+            if (fired) fireCustomAnimationEvent(actor, event);
+          }
+        }
+        state.lastCycle = cycle;
+        state.lastLocalTime = localTime;
+      }
+
+      function customReferenceDefinition(key) {
+        const F = (at, pose, ease = 'smooth') => ({ at, ease, pose });
+        const arm = (elbow, hand, mode = null) => ({ elbow, hand, mode });
+        const bothArmsUp = {
+          backArm: arm([-16, -43], [-20, -56]),
+          frontArm: arm([16, -43], [20, -56])
+        };
+        const refs = {
+          wave: { name: 'Wave', duration: 1.4, loop: true, tracks: { self: [F(0, { face: 'happy', frontArm: arm([16, -39], [19, -51]) }), F(.35, { frontArm: arm([16, -39], [23, -52]) }), F(.7, { frontArm: arm([16, -39], [15, -52]) }), F(1.05, { frontArm: arm([16, -39], [23, -52]) }), F(1.4, { frontArm: arm([16, -39], [19, -51]) })] } },
+          dance: { name: 'Dance', duration: 1.2, loop: true, tracks: { self: [F(0, { bodyY: 0, bodyTilt: -.08, face: 'happy', ...bothArmsUp }), F(.3, { bodyY: -6, bodyTilt: .08, frontArm: arm([16, -36], [21, -42]), backArm: arm([-16, -36], [-21, -42]) }), F(.6, { bodyY: 0, bodyTilt: -.08, frontArm: arm([16, -36], [16, -55]), backArm: arm([-16, -36], [-16, -55]) }), F(.9, { bodyY: -6, bodyTilt: .08, frontArm: arm([16, -36], [21, -42]), backArm: arm([-16, -36], [-21, -42]) }), F(1.2, { bodyY: 0, bodyTilt: -.08, ...bothArmsUp })] } },
+          sit: { name: 'Sit', duration: 1.8, loop: true, tracks: { self: [F(0, { bodyY: 9, legMode: 'sit', face: 'cozy', frontArm: arm([12, -23], [9, -15]), backArm: arm([-13, -23], [-12, -14]) }), F(.9, { bodyY: 9, legMode: 'sit', headTilt: .04 }), F(1.8, { bodyY: 9, legMode: 'sit', headTilt: -.04 })] } },
+          sleep: { name: 'Sleep', duration: 2.4, loop: true, tracks: { self: [F(0, { bodyY: 0, headTilt: .14, face: 'sleep' }), F(1.2, { bodyY: -1.5, headTilt: .14, face: 'sleep' }), F(2.4, { bodyY: 0, headTilt: .14, face: 'sleep' })] } },
+          heart: { name: 'Heart', duration: 1.5, loop: false, tracks: { self: [F(0, { face: 'happy', blush: .95, bodyY: 0, frontArm: arm([24, -50], [2, -67]), backArm: arm([-24, -50], [-2, -67]) }), F(.75, { bodyY: -4, bodyTilt: .05 }), F(1.5, { bodyY: 0, face: 'happy' })] }, events: [{ at: .25, effect: 'heart', target: 'self', count: 5, color: '#e87e8c' }, { at: .85, effect: 'heart', target: 'self', count: 7, color: '#e87e8c' }] },
+          cheer: { name: 'Cheer', duration: 1.6, loop: false, tracks: { self: [F(0, { face: 'cheer', ...bothArmsUp }), F(.45, { bodyY: -13, legMode: 'tuck', scaleX: .94, scaleY: 1.1, ...bothArmsUp }), F(.85, { bodyY: 0, legMode: 'stand', scaleX: 1, scaleY: 1, face: 'happy' }), F(1.6, { bodyY: 0, legMode: 'stand' })] }, events: [{ at: .42, effect: 'star', count: 10, color: '#f5d076' }] },
+          spin: { name: 'Spin', duration: 1.2, loop: false, tracks: { self: [F(0, { spinX: 1 }), F(.3, { spinX: 0 }), F(.6, { spinX: -1 }), F(.9, { spinX: 0 }), F(1.2, { spinX: 1 })] } },
+          blush: { name: 'Blush', duration: 2, loop: false, tracks: { self: [F(0, { face: 'cozy', blush: .98, headTilt: .06 }), F(1, { face: 'cozy', blush: .98, headTilt: -.04 }), F(2, { face: 'normal', blush: .48, headTilt: 0 })] } },
+          highfive: { name: 'High-Five', duration: 1.15, pair: { gap: 48 }, tracks: { self: [F(0, { face: 'happy', bodyY: 3, frontArm: arm([4, -24], [-6, -19]) }), F(.38, { bodyY: -12, legMode: 'tuck', frontArm: arm([15, -40], [25, -51]), face: 'cheer' }), F(.62, { bodyY: -10, frontArm: arm([15, -40], [25, -51]) }), F(1.15, { bodyY: 0, legMode: 'stand', frontArm: arm([15, -26], [16, -20]) })] }, events: [{ at: .6, effect: 'star', target: 'midpoint', count: 10, color: '#f5d076' }, { at: .6, sound: 'clap' }] },
+          hug: { name: 'Hug', duration: 2.4, pair: { gap: 22 }, tracks: { self: [F(0, { face: 'cozy', bodyY: 0, frontArm: arm([12, -28], [13, -30]), backArm: arm([-9, -27], [-11, -26]) }), F(.5, { face: 'cozy', blush: .98, bodyY: 2, bodyTilt: .14, headTilt: .13, frontArm: arm([19, -28], [25, -30]), backArm: arm([3, -27], [14, -26]) }), F(1.6, { bodyY: 2, bodyTilt: .1, face: 'cozy' }), F(2.4, { bodyY: 0, bodyTilt: 0, headTilt: 0 })] }, events: [{ at: .7, effect: 'heart', target: 'midpoint', count: 2, color: '#e87e8c' }, { at: 1.5, effect: 'heart', target: 'midpoint', count: 2, color: '#e87e8c' }] },
+          hold: { name: 'Hold Hands', duration: 6, loop: true, pair: { gap: 48, formation: 'hold_hands' }, tracks: { self: [F(0, { face: 'happy', frontArm: arm([17, -27], [26, -30]) }), F(3, { bodyY: -1, frontArm: arm([17, -27], [26, -30]) }), F(6, { bodyY: 0, frontArm: arm([17, -27], [26, -30]) })] } },
+          piggyback: { name: 'Piggyback', duration: 8, loop: true, pair: { gap: 28, formation: 'piggyback', rider: 'self' }, tracks: { self: [F(0, { legMode: 'ride', face: 'happy', bodyTilt: .14 }), F(4, { legMode: 'ride', face: 'happy', bodyTilt: .14, bodyY: -1 }), F(8, { legMode: 'ride', face: 'happy', bodyTilt: .14 })], partner: [F(0, { face: 'happy', bodyTilt: .1 }), F(8, { face: 'happy', bodyTilt: .1 })] } },
+          boop: { name: 'Boop', duration: 1.35, pair: { gap: 46 }, tracks: { self: [F(0, { face: 'wink', frontArm: arm([13, -33], [16, -39], 'point') }), F(.48, { bodyTilt: .14, frontArm: arm([17, -37], [26, -42], 'point') }), F(.9, { bodyTilt: .06, frontArm: arm([16, -36], [22, -41]) }), F(1.35, { bodyTilt: 0 })], partner: [F(0, { face: 'normal' }), F(.42, { face: 'surprised', bodyY: -9, headTilt: -.15, scaleX: .92, scaleY: 1.1 }), F(.85, { face: 'cozy', blush: .92, frontArm: arm([15, -36], [10, -41]) }), F(1.35, { face: 'normal', bodyY: 0 })] } },
+          headpat: { name: 'Headpat', duration: 2.8, pair: { gap: 30 }, tracks: { self: [F(0, { face: 'happy', frontArm: arm([12, -26], [13, -20]) }), F(.5, { frontArm: arm([29, -61], [40, -62], 'pet'), bodyTilt: .02 }), F(1.4, { frontArm: arm([29, -61], [40, -57], 'pet'), headTilt: -.02 }), F(2.8, { frontArm: arm([12, -26], [13, -20]), bodyTilt: 0 })], partner: [F(0, { face: 'normal' }), F(.5, { face: 'cozy', blush: .98, headTilt: .075, bodyY: -1 }), F(1.6, { face: 'cozy', blush: .98, headTilt: .09 }), F(2.8, { face: 'cozy', blush: .88, headTilt: .02 })] } },
+          plane: { name: 'Paper Plane', duration: 1.15, loop: false, tracks: { self: [F(0, { face: 'happy', frontArm: arm([14, -35], [20, -39], 'point') }), F(.7, { frontArm: arm([14, -35], [20, -39], 'point') }), F(1.15, { frontArm: arm([12, -26], [13, -20]) })] }, events: [{ at: .42, effect: 'paper_plane', target: 'self', sound: 'paper' }] },
+          bubbles: { name: 'Bubbles', duration: 1.4, loop: false, tracks: { self: [F(0, { face: 'happy', frontArm: arm([14, -29], [13, -34]) }), F(.9, { face: 'happy', frontArm: arm([14, -29], [13, -34]) }), F(1.4, { frontArm: arm([12, -26], [13, -20]) })] }, events: [{ at: .35, effect: 'bubbles', target: 'self', sound: 'pop' }] },
+          hopdash: { name: 'Hop-Dash', duration: .9, loop: false, tracks: { self: [F(0, { face: 'happy', bodyY: 0, scaleX: 1, scaleY: 1 }), F(.18, { bodyY: -10, legMode: 'tuck', scaleX: 1.25, scaleY: .8, bodyTilt: .12 }), F(.5, { bodyY: -14, legMode: 'tuck', scaleX: 1.1, scaleY: .92 }), F(.9, { bodyY: 0, legMode: 'stand', scaleX: 1, scaleY: 1, bodyTilt: 0 })] }, events: [{ at: .02, effect: 'hop_dash', target: 'self' }] }
+        };
+        const result = refs[key];
+        if (!result) return null;
+        return normalizeCustomAnimation({ format: 'skh-animation', version: 1, id: 'reference_' + key, ...result });
+      }
+
+      function customAnimationReferenceCode(key) {
+        const definition = customReferenceDefinition(key);
+        return definition ? JSON.stringify(definition, null, 2) : '';
+      }
+
+      function updateCustomAnimationDrawer() {
+        const grid = document.getElementById('custom-emote-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        for (const definition of customAnimations) {
+          const button = document.createElement('button');
+          button.className = 'drawer-chip';
+          button.type = 'button';
+          button.dataset.customId = definition.id;
+          button.textContent = definition.name + (definition.pair ? ' · 2P' : '');
+          button.title = definition.ownerId && definition.ownerId !== String(save.playerId) ? `Shared by ${definition.author || 'another player'}` : definition.name;
+          grid.appendChild(button);
+        }
+        if (!customAnimations.length) {
+          const empty = document.createElement('span');
+          empty.className = 'pop-label';
+          empty.textContent = 'No saved animations yet';
+          grid.appendChild(empty);
+        }
+      }
+
+      function renderCustomAnimationLibrary() {
+        const list = document.getElementById('custom-animation-library');
+        if (!list) return;
+        list.replaceChildren();
+        if (!customAnimations.length) {
+          const empty = document.createElement('div');
+          empty.className = 'custom-animation-card-meta';
+          empty.textContent = 'Nothing saved yet. Load a premade reference or upload a text file.';
+          list.appendChild(empty);
+          return;
+        }
+        for (const definition of customAnimations) {
+          const card = document.createElement('div');
+          card.className = 'custom-animation-card';
+          const main = document.createElement('div');
+          main.className = 'custom-animation-card-main';
+          const title = document.createElement('div');
+          title.className = 'custom-animation-card-name';
+          title.textContent = definition.name;
+          const meta = document.createElement('div');
+          meta.className = 'custom-animation-card-meta';
+          meta.textContent = definition.ownerId && definition.ownerId !== String(save.playerId) ? `Shared by ${definition.author || 'another player'}${definition.pair ? ' · Partner animation' : ''}` : `${definition.pair ? 'Partner animation' : 'Solo animation'}${definition.loop ? ' · Loops' : ''} · Created by you`;
+          main.append(title, meta);
+          const use = document.createElement('button'); use.type = 'button'; use.textContent = 'Use';
+          use.addEventListener('click', () => { playCustomAnimation(definition.id); });
+          const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit';
+          edit.addEventListener('click', () => {
+            customAnimationEditingId = definition.id;
+            document.getElementById('custom-animation-name').value = definition.name;
+            document.getElementById('custom-animation-code').value = JSON.stringify(definition, null, 2);
+            document.getElementById('custom-animation-status').textContent = definition.shared && definition.ownerId !== String(save.playerId) ? 'Editing a shared copy will save a separate copy.' : 'Editing this saved animation.';
+          });
+          const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove';
+          remove.addEventListener('click', () => {
+            if (!confirm(`Remove "${definition.name}" from your animation library?`)) return;
+            removeCustomAnimationById(definition.id, definition.ownerId, false);
+          });
+          card.append(main, use, edit, remove);
+          list.appendChild(card);
+        }
+      }
+
+      function setupCustomAnimationEditor() {
+        const modal = document.getElementById('custom-animation-modal');
+        const nameInput = document.getElementById('custom-animation-name');
+        const codeInput = document.getElementById('custom-animation-code');
+        const reference = document.getElementById('custom-animation-reference');
+        const status = document.getElementById('custom-animation-status');
+        const open = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); renderCustomAnimationLibrary(); nameInput.focus(); };
+        const close = () => {
+          if (player.customAnim && player.customAnim.id === '__editor_preview__') cancelCustomAnimationState(player);
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+          customAnimationPreviewDefinition = null;
+        };
+        document.getElementById('open-custom-animation-editor').addEventListener('click', open);
+        document.getElementById('custom-animation-close').addEventListener('click', close);
+        modal.addEventListener('click', event => { if (event.target === modal) close(); });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && modal.classList.contains('open')) { close(); event.stopPropagation(); }
+          if (modal.classList.contains('open')) event.stopPropagation();
+        }, true);
+        document.getElementById('custom-animation-load-reference').addEventListener('click', () => {
+          const key = reference.value;
+          if (!key) { status.textContent = 'Choose a premade emote or action first.'; return; }
+          const definition = customReferenceDefinition(key);
+          if (!definition) return;
+          customAnimationEditingId = null;
+          nameInput.value = definition.name;
+          codeInput.value = customAnimationReferenceCode(key);
+          status.textContent = 'Reference loaded. Change the keyframes, then preview or save it as your own.';
+        });
+        document.getElementById('custom-animation-file').addEventListener('change', async event => {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          if (file.size > CUSTOM_ANIMATION_MAX_CODE) { status.textContent = 'That file is too large. Maximum size is 18 KB.'; event.target.value = ''; return; }
+          try {
+            const text = await file.text();
+            codeInput.value = text;
+            const parsed = JSON.parse(text);
+            nameInput.value = String(parsed.name || file.name.replace(/\.(txt|json)$/i, '')).slice(0, 32);
+            customAnimationEditingId = null;
+            status.textContent = `Loaded ${file.name}. Validate the code before saving.`;
+          } catch (_) { status.textContent = 'Could not read that file as JSON animation data.'; }
+          event.target.value = '';
+        });
+        const parseEditor = () => normalizeCustomAnimation(codeInput.value, { name: nameInput.value.trim() || undefined });
+        document.getElementById('custom-animation-validate').addEventListener('click', () => {
+          try {
+            const parsed = parseEditor();
+            const keyCount = parsed.tracks.self.length + parsed.tracks.partner.length;
+            status.textContent = `Valid · ${keyCount} keyframes · ${parsed.events.length} timed events · ${parsed.pair ? 'partner animation' : 'solo animation'}.`;
+          } catch (error) { status.textContent = error.message; }
+        });
+        document.getElementById('custom-animation-preview').addEventListener('click', () => {
+          try {
+            const parsed = parseEditor();
+            parsed.id = '__editor_preview__';
+            customAnimationPreviewDefinition = parsed;
+            if (parsed.pair && !isPartnerActive()) toggleDemoPartner();
+            const started = playCustomAnimation(parsed.id, false);
+            status.textContent = started ? 'Preview is playing in the room. It was not shared.' : 'Add a partner to preview this partner animation.';
+          } catch (error) { status.textContent = error.message; }
+        });
+        document.getElementById('custom-animation-save').addEventListener('click', () => {
+          try {
+            let parsed = parseEditor();
+            const current = customAnimationEditingId ? customAnimations.find(item => item.id === customAnimationEditingId) : null;
+            const canUpdate = current && current.ownerId === String(save.playerId);
+            const id = canUpdate ? current.id : ('anim_' + Math.random().toString(36).slice(2, 11));
+            parsed = normalizeCustomAnimation(parsed, {
+              id, name: nameInput.value.trim() || parsed.name,
+              ownerId: String(save.playerId), author: player.username,
+              shared: true
+            });
+            upsertCustomAnimation(parsed);
+            customAnimationEditingId = parsed.id;
+            customAnimationPreviewDefinition = null;
+            codeInput.value = JSON.stringify(parsed, null, 2);
+            status.textContent = `Saved "${parsed.name}". ${net.room ? 'Shared with everyone in this room.' : 'Only saved on this device until you join a room.'}`;
+            if (net.room) netSend([31, parsed]);
+          } catch (error) { status.textContent = error.message; }
+        });
+        document.getElementById('custom-animation-download').addEventListener('click', () => {
+          try {
+            const parsed = parseEditor();
+            const blob = new Blob([JSON.stringify(parsed, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = (nameInput.value.trim() || 'custom-animation').replace(/[^a-z0-9_-]+/gi, '_') + '.json';
+            anchor.click();
+            URL.revokeObjectURL(url);
+            status.textContent = 'Animation code exported as a JSON file.';
+          } catch (error) { status.textContent = error.message; }
+        });
+        updateCustomAnimationDrawer();
+        renderCustomAnimationLibrary();
+      }
+
       function triggerEmote(em) {
+        if (player.pairPartnerActor && player.pairPartnerActor.isNPC) skhNpcEndPartnerEmote(player.pairPartnerActor);
+        cancelCustomAnimationState(player);
         const dur = (em === 'sit' || em === 'sleep' || em === 'dance') ? 999
           : (em === 'catpat' ? 2.1 : (em === 'heart' ? 2.4 : (em === 'cheer' ? 2.2 : 2.0)));
         player.emote = em;
@@ -2216,6 +2883,9 @@
 
       function applyPairInteraction(type, broadcast) {
         if (!isPartnerActive()) return;
+        if (player.pairPartnerActor && player.pairPartnerActor.isNPC) skhNpcEndPartnerEmote(player.pairPartnerActor);
+        cancelCustomAnimationState(player);
+        cancelCustomAnimationState(remote);
         const sc = charScale();
         const pxToNx = sc / Math.max(320, viewW);
         const mx = (player.nx + remote.nx) * 0.5;
@@ -2523,6 +3193,8 @@
           spawnBurst((player.nx + oldNx) * 0.5, (player.ny + oldNy) * 0.5 - 0.03, 'star', 6, '#e89c82');
         }
 
+        cancelCustomAnimationState(player);
+        cancelCustomAnimationState(remote);
         player.holdingHands = false;
         player.ridingPartner = false;
         player.carriedByPartner = false;
@@ -2538,6 +3210,7 @@
         remote.benchSeat = 0;
         remote.emote = null;
         remote.emoteTimer = 0;
+        remote.customAnim = null;
         remote.pairTargetNx = null;
         remote.bubbles = [];
         remote.vx = 0;
@@ -3215,8 +3888,15 @@
         else if (btn.dataset.action === 'plane') spawnPaperPlane(player.nx, player.ny, player.facing, true);
         else if (btn.dataset.action === 'bubbles') spawnBubbles(player.nx, player.ny, player.facing, true);
         else if (btn.dataset.action === 'dash') doHopDash(player.facing);
-        else if (btn.dataset.pair) applyPairInteraction(btn.dataset.pair, true);
+        else if (btn.dataset.pair) {
+          if (!isPartnerActive() && skhNpcPartnerEmotesEnabled) {
+            const visitor = skhNpcFindPartnerTarget();
+            if (visitor) skhNpcPlayPartnerEmote(btn.dataset.pair, visitor);
+          } else applyPairInteraction(btn.dataset.pair, true);
+        }
+        else if (btn.dataset.customId) playCustomAnimation(btn.dataset.customId, true);
       });
+      setupCustomAnimationEditor();
 
       function appendChatLine({ username, color, text, isSystem = false }) {
         const line = document.createElement('div');
@@ -3831,6 +4511,7 @@
       }
 
       function updateCharAnimation(ch, dt, time) {
+        updateCustomAnimationRuntime(ch, time);
         ch.scaleX += (1 - ch.scaleX) * Math.min(1, dt * 12);
         ch.scaleY += (1 - ch.scaleY) * Math.min(1, dt * 12);
 
@@ -4432,9 +5113,10 @@
         const isHug = ch.emote === 'hug';
         const isBooper = ch.emote === 'booper';
         const isBooped = ch.emote === 'boop';
-        const isRiding = ch.ridingPartner && isPartnerActive();
-        const isCarrying = ch.carriedByPartner && isPartnerActive();
-        const isHolding = ch.holdingHands && isPartnerActive();
+        const pairIsActive = isPartnerActive() || !!ch.pairPartnerActor;
+        const isRiding = ch.ridingPartner && pairIsActive;
+        const isCarrying = ch.carriedByPartner && pairIsActive;
+        const isHolding = ch.holdingHands && pairIsActive;
         const isDriving = ch.isNPC ? false : (ch.isLocal ? !!save.carRide : !!remoteCarRide);
 
         const p = ch.emote ? Math.max(0, Math.min(1, 1 - ch.emoteTimer / Math.max(0.01, ch.emoteDuration || 2))) : 0;
@@ -4502,7 +5184,7 @@
         }
 
         if (isHeadpat) {
-          const partner = ch.isLocal ? remote : player;
+          const partner = ch.pairPartnerActor || (ch.isLocal ? remote : player);
           const partnerX = ((partner.nx - ch.nx) * viewW / sc) * ch.facing;
           const partnerY = ((partner.ny - ch.ny) * viewH / sc) + (partner.lastBob || 0) - bodyOffY - 64.5;
           const targetX = Math.max(17, Math.min(46, partnerX - 1));
@@ -4711,12 +5393,28 @@
           }
         }
 
+        const customPose = getCustomChibiPose(ch, time);
+        if (customPose) {
+          bodyOffY = customPose.bodyOffY;
+          bodyTilt = customPose.bodyTilt;
+          headTilt = customPose.headTilt;
+          animScaleX = customPose.animScaleX;
+          animScaleY = customPose.animScaleY;
+          legMode = customPose.legMode;
+          legSwing = customPose.legSwing;
+          faceMode = customPose.faceMode;
+          blushLevel = customPose.blushLevel;
+          backArm = customPose.backArm;
+          frontArm = customPose.frontArm;
+          if (isRiding) legMode = 'ride';
+        }
+
         return {
           bodyOffY, bodyTilt, headTilt, animScaleX, animScaleY,
           legMode, legSwing, faceMode, blushLevel,
           backArm, frontArm,
-          spinScaleX: isSpinning ? Math.cos(time * 16) : 1,
-          isSipping, isSleeping, isDancing, isHeart, isCatPat, isHeadpat, isPetted, isRiding, isBooped, p
+          spinScaleX: customPose ? customPose.spinScaleX : (isSpinning ? Math.cos(time * 16) : 1),
+          isSipping, isSleeping: isSleeping || (customPose && customPose.faceMode === 'sleep'), isDancing, isHeart, isCatPat, isHeadpat, isPetted, isRiding, isBooped, p
         };
       }
 
@@ -6125,8 +6823,11 @@
           if (save.carRide) drawVehicleFront(player, time);
           drawWetOverlay(remote, time);
         } else {
-          drawChibi(player, time);
-          drawHeldItem(player, save.held, time);
+          const visitorPartner = player.pairPartnerActor && player.pairPartnerActor.isNPC ? player.pairPartnerActor : null;
+          if (!visitorPartner) {
+            drawChibi(player, time);
+            drawHeldItem(player, save.held, time);
+          }
           if (save.carRide) drawVehicleFront(player, time);
         }
         drawWetOverlay(player, time);
@@ -6224,6 +6925,9 @@
         return out;
       }
       try { save = migrateSave(Object.assign(save, JSON.parse(localStorage.getItem('sketchFarm') || '{}'))); } catch (e) { save = migrateSave(save); }
+      customAnimations = loadCustomAnimations();
+      updateCustomAnimationDrawer();
+      renderCustomAnimationLibrary();
       save.inv = save.inv && typeof save.inv === 'object' ? save.inv : {strawberry_s:3,carrot_s:3,mint_s:2};
       save.stall = Array.isArray(save.stall) ? save.stall.filter(k => Object.hasOwn(CROPS, k) || Object.hasOwn(GOODS, k)) : [];
       save.held = typeof save.held === 'string' && save.inv[save.held] ? save.held : '';
@@ -9745,12 +10449,16 @@
           else if (p[0] === 22 && p[1] >= 0 && p[1] < 8 && (!p[2] || CROPS[p[2].k])) { const old = save.plot[p[1]]; save.plot[p[1]] = p[2]; bedFx(p[1], old, p[2], 'them'); }
         else if (p[0] === 23) remoteHat = Object.hasOwn(HATS, p[1]) ? p[1] : '';
         else if (p[0] === 30) remoteBuddy = Object.hasOwn(BUDDIES, p[1]) ? p[1] : '';
+        else if (p[0] === 31) { receiveCustomAnimationDefinition(p[1]); if (net.third && net.third.open) tx(net.third, p); }
+        else if (p[0] === 32) { removeCustomAnimationById(String(p[1] || ''), String(p[2] || ''), true); if (net.third && net.third.open) tx(net.third, p); }
+        else if (p[0] === 33) { applyIncomingCustomAnimationPacket(p); if (net.third && net.third.open) tx(net.third, p); }
         oldPacket(p);
         if (p[0] === 24) receiveShare(p[1], p[2]);
         if (p[0] === 20 && tab === 'bag') ui();
         if (fresh || p[0] === 2) {
           netSend([20, scene]); netSend([21, save.plot]); netSend([23, save.hat]); netSend([30, save.buddy || '']);
           netSend([27, save.held || '']); netSend([28, save.petEquipped ? 1 : 0, save.carRide ? 1 : 0]);
+          sendCustomAnimationLibrary();
         }
         persist();
       };
@@ -9774,7 +10482,7 @@
       function setupThird(c) {
         if (net.third && net.third.open) { c.on('open', () => c.close()); return; }
         net.third = c;
-        c.on('open', () => { [[41], [2, player.username, player.charId], [20, scene], [21, save.plot], [23, save.hat]].forEach(p => tx(c, p)); appendChatLine({text: 'A third friend joined.', isSystem: true}); });
+        c.on('open', () => { [[41], [2, player.username, player.charId], [20, scene], [21, save.plot], [23, save.hat]].forEach(p => tx(c, p)); sendCustomAnimationLibrary(c); appendChatLine({text: 'A third friend joined.', isSystem: true}); });
         c.on('data', p => {
           if (!Array.isArray(p)) return;
           if (p[0] === 'npc') { if (p[1] === 'do') skhMpReceive(p); return; }
@@ -9784,6 +10492,9 @@
             extra.charId = [1, 2, 3].includes(Number(p[2])) ? Number(p[2]) : 1;
           }
           else if (p[0] === 20) thirdScene = String(p[1]);
+          else if (p[0] === 31) { receiveCustomAnimationDefinition(p[1]); tx(net.conn, p); }
+          else if (p[0] === 32) { removeCustomAnimationById(String(p[1] || ''), String(p[2] || ''), true); tx(net.conn, p); }
+          else if (p[0] === 33) { applyIncomingCustomAnimationPacket(p); tx(net.conn, p); }
           else if (p[0] === 3) { const text = String(p[1]); appendChatLine({username: thirdName, color: '#7cbf9e', text}); tx(net.conn, [42, thirdName, text]); }
           else if (p[0] === 22 && p[1] >= 0 && p[1] < 8 && (!p[2] || CROPS[p[2].k])) { save.plot[p[1]] = p[2]; persist(); tx(net.conn, p); }
           else if (p[0] === 1) {
@@ -11196,6 +11907,7 @@
         return profile;
       }
       const skhRoamingNPCs = [];
+      let skhNpcPartnerEmotesEnabled = (() => { try { return localStorage.getItem('skh_visitor_partner_emotes') === '1'; } catch (_) { return false; } })();
       let skhNpcStarted = false;
       let skhNpcUiLastAt = 0;
       let skhNpcPanel = null;
@@ -11209,6 +11921,145 @@
       let skhNpcStoryFocusId = null;
 
       function skhNpcRegion(x) { return skhNpcClamp(Math.floor(x),0,7); }
+      function skhNpcFindPartnerTarget() {
+        if (!skhNpcMeta.enabled || !skhNpcPartnerEmotesEnabled) return null;
+        if (player.pairPartnerActor && player.pairPartnerActor.isNPC && player.pairPartnerActor.state !== 'leaving') return player.pairPartnerActor;
+        let best = null, bestDistance = Infinity;
+        for (const npc of skhRoamingNPCs) {
+          if (!npc || npc.state === 'leaving' || npc.pairPartnerActor && npc.pairPartnerActor !== player) continue;
+          if (skhNpcRegion(npc.nx) !== skhNpcRegion(player.nx) || Math.abs(npc.ny - player.ny) > 0.18) continue;
+          const dx = Math.abs(npc.nx - player.nx);
+          if (dx > 0.42) continue;
+          const d = Math.hypot(dx, npc.ny - player.ny);
+          if (d < bestDistance) { best = npc; bestDistance = d; }
+        }
+        return best;
+      }
+      function skhNpcUpdatePartnerEmoteAvailability() {
+        const visitorReady = !!skhNpcFindPartnerTarget();
+        const canPair = isPartnerActive() || visitorReady;
+        document.querySelectorAll('.p2p-chip').forEach(button => { button.disabled = !canPair; });
+        document.querySelectorAll('#custom-emote-grid [data-custom-id]').forEach(button => {
+          const definition = getCustomAnimationDefinition(button.dataset.customId);
+          if (definition && definition.pair) button.disabled = !canPair;
+        });
+      }
+      function skhNpcEndPartnerEmote(npc, resetPos = true) {
+        const other = npc && npc.pairPartnerActor === player ? player : (player.pairPartnerActor && player.pairPartnerActor.isNPC ? player.pairPartnerActor : null);
+        if (!other && !npc) return;
+        const actors = [player, npc || other].filter(Boolean);
+        for (const actor of actors) {
+          if (actor.customAnim) cancelCustomAnimationState(actor);
+          actor.pairPartnerActor = null;
+          actor.partnerEmoteUntil = 0;
+          actor.partnerEmoteType = null;
+          actor.holdingHands = false;
+          actor.ridingPartner = false;
+          actor.carriedByPartner = false;
+          actor.pairTargetNx = null;
+          if (['highfive','hug','booper','boop','headpat','petted'].includes(actor.emote)) {
+            actor.emote = null;
+            actor.emoteTimer = 0;
+          }
+          if (resetPos) actor.vx = 0;
+        }
+        if (npc && npc.state === 'partner_emote') npc.state = skhNpcMeta.profiles.some(p => p.id === npc.id && skhNpcEnsureStory(p).companion) ? 'follow' : 'idle';
+      }
+      function skhNpcPreparePartnerEmote(npc, duration, type) {
+        if (player.pairPartnerActor && player.pairPartnerActor !== npc) skhNpcEndPartnerEmote(player.pairPartnerActor);
+        if (npc.customAnim) cancelCustomAnimationState(npc);
+        if (player.customAnim) cancelCustomAnimationState(player);
+        player.pairPartnerActor = npc;
+        npc.pairPartnerActor = player;
+        npc.partnerEmoteType = type;
+        npc.partnerEmoteUntil = duration === Infinity ? Infinity : performance.now() / 1000 + duration + 0.18;
+        npc.state = 'partner_emote';
+        player.benchSeat = 0;
+        npc.benchSeat = 0;
+        player.emote = null; player.emoteTimer = 0;
+        npc.emote = null; npc.emoteTimer = 0;
+        player.holdingHands = false; npc.holdingHands = false;
+        player.ridingPartner = false; npc.ridingPartner = false;
+        player.carriedByPartner = false; npc.carriedByPartner = false;
+        const dx = npc.nx - player.nx;
+        const dir = dx >= 0 ? 1 : -1;
+        player.facing = dir;
+        npc.facing = -dir;
+        const midpoint = (player.nx + npc.nx) * 0.5;
+        const pixelGap = type === 'hug' ? 10 : type === 'headpat' ? 14 : type === 'piggyback' ? 5 : type === 'highfive' ? 22 : 18;
+        const halfGap = pixelGap * charScale() / Math.max(320, viewW);
+        player.pairTargetNx = skhNpcClamp(midpoint - dir * halfGap, WALL_L_N + 0.03, WALL_R_N - 0.03);
+        npc.pairTargetNx = skhNpcClamp(midpoint + dir * halfGap, WALL_L_N + 0.03, WALL_R_N - 0.03);
+      }
+      function skhNpcPlayPartnerEmote(type, npc) {
+        if (!skhNpcPartnerEmotesEnabled || !npc || npc.state === 'leaving') return false;
+        if (type === 'hold' && player.pairPartnerActor === npc && player.holdingHands) {
+          skhNpcEndPartnerEmote(npc);
+          return true;
+        }
+        if (type === 'piggyback' && player.pairPartnerActor === npc && player.ridingPartner) {
+          skhNpcEndPartnerEmote(npc);
+          return true;
+        }
+        const durations = { highfive:1.15, hug:2.4, headpat:2.8, boop:1.4, hold:Infinity, piggyback:Infinity, piggyback_off:0.2 };
+        const duration = durations[type];
+        if (duration === undefined) return false;
+        skhNpcPreparePartnerEmote(npc, duration, type);
+        if (type === 'highfive') {
+          player.emote = 'highfive'; npc.emote = 'highfive';
+          player.emoteDuration = npc.emoteDuration = 1.15;
+          player.emoteTimer = npc.emoteTimer = 1.15;
+          player.emoteImpactDone = npc.emoteImpactDone = false;
+          playSound('jump');
+        } else if (type === 'hug') {
+          player.emote = 'hug'; npc.emote = 'hug';
+          player.emoteDuration = npc.emoteDuration = 2.4;
+          player.emoteTimer = npc.emoteTimer = 2.4;
+          player.emoteImpactDone = npc.emoteImpactDone = false;
+          playSound('chime');
+        } else if (type === 'hold') {
+          player.holdingHands = true; npc.holdingHands = true;
+          playSound('chime');
+        } else if (type === 'headpat') {
+          const playerIsGirl = player.charId !== 2;
+          const petter = playerIsGirl ? npc : player;
+          const petted = playerIsGirl ? player : npc;
+          petter.facing = petted.nx >= petter.nx ? 1 : -1;
+          petted.facing = -petter.facing;
+          petter.emote = 'headpat'; petted.emote = 'petted';
+          petter.emoteDuration = petted.emoteDuration = 2.8;
+          petter.emoteTimer = petted.emoteTimer = 2.8;
+          petter.emoteImpactDone = petted.emoteImpactDone = false;
+          playSound('chime');
+        } else if (type === 'piggyback') {
+          player.ridingPartner = true;
+          npc.carriedByPartner = true;
+          player.emote = null; npc.emote = null;
+          playSound('jump');
+        } else if (type === 'piggyback_off') {
+          skhNpcEndPartnerEmote(npc);
+          playSound('step');
+        } else if (type === 'boop') {
+          player.emote = 'booper'; npc.emote = 'boop';
+          player.emoteDuration = 1.15; player.emoteTimer = 1.15;
+          npc.emoteDuration = 1.4; npc.emoteTimer = 1.4;
+          player.emoteImpactDone = npc.emoteImpactDone = false;
+          player.facing = npc.nx >= player.nx ? 1 : -1;
+          npc.facing = -player.facing;
+          playSound('dash');
+        }
+        return true;
+      }
+      function skhNpcPlayCustomAnimationWithVisitor(definition, npc) {
+        if (!definition || !definition.pair || !skhNpcPartnerEmotesEnabled || !npc) return false;
+        skhNpcPreparePartnerEmote(npc, definition.loop ? Infinity : definition.duration, 'custom');
+        const now = performance.now() / 1000;
+        startCustomAnimationState(player, definition, 'self', now);
+        startCustomAnimationState(npc, definition, 'partner', now);
+        alignCustomPair(player, npc, definition.pair.gap);
+        applyCustomPairFormation(player, npc, definition, 'self');
+        return true;
+      }
       function skhNpcNearbySpot(npc) {
         let nearest = null, distance = Infinity;
         for (const spot of SKH_NPC_SPOTS) {
@@ -11671,12 +12522,15 @@
           npc.decisionTimer -= dt; npc.visitTimer -= dt; npc.socialTimer -= dt; npc.prankCooldown -= dt;
           if (npc.state !== 'leaving' && !skhNpcEnsureStory(profile).companion) npc.energy = Math.max(0,npc.energy - dt * 0.095);
           else if (skhNpcEnsureStory(profile).companion) npc.energy = 100;
-          if ((npc.pendingLeave || (npc.energy <= 0 && !skhNpcEnsureStory(profile).companion)) && npc.state !== 'leaving') {
+          if ((npc.pendingLeave || (npc.energy <= 0 && !skhNpcEnsureStory(profile).companion)) && npc.state !== 'leaving' && !(npc.pairPartnerActor === player && npc.partnerEmoteUntil > time)) {
             if (!npc.windDownAt) npc.windDownAt = Date.now() + 5500 + Math.random() * 10500;
             if (Date.now() >= npc.windDownAt) {
               if (npc.pendingLeave || npc.energy <= 0) skhNpcSpeechBubble(npc,skhNpcDialogue(npc,'farewell'),4.5);
               skhNpcStartLeave(npc,npc.pendingLeave ? 'rest' : 'rest');
             }
+          }
+          if (npc.pairPartnerActor === player && Number.isFinite(npc.partnerEmoteUntil) && npc.partnerEmoteUntil > 0 && time >= npc.partnerEmoteUntil) {
+            skhNpcEndPartnerEmote(npc);
           }
           if (npc.state === 'leaving') {
             const dx = npc.targetNx - npc.nx;
@@ -11684,6 +12538,13 @@
             npc.facing = dx >= 0 ? 1 : -1;
             npc.vx = npc.facing * npc.speed * 1.25;
             npc.nx = skhNpcClamp(npc.nx + npc.vx * dt,0.02,7.98);
+          } else if (npc.pairPartnerActor === player && npc.partnerEmoteUntil > time) {
+            npc.state = 'partner_emote';
+            if (npc.pairTargetNx !== null && npc.pairTargetNx !== undefined) {
+              const dx = npc.pairTargetNx - npc.nx;
+              if (Math.abs(dx) < 0.003) { npc.nx = npc.pairTargetNx; npc.pairTargetNx = null; npc.vx = 0; }
+              else { npc.facing = dx >= 0 ? 1 : -1; npc.vx = Math.max(-MAX_SPEED_N, Math.min(MAX_SPEED_N, dx * 9)); npc.nx = skhNpcClamp(npc.nx + npc.vx * dt,0.025,7.975); }
+            } else npc.vx *= Math.max(0,1-dt*9);
           } else if (skhNpcEnsureStory(profile).companion) {
             npc.state = 'follow';
             const playerRegionNow = skhNpcRegion(player.nx);
@@ -11765,7 +12626,11 @@
               npc.decisionTimer = 2;
             }
           }
-          if (skhNpcEnsureStory(profile).companion) {
+          if (npc.pairPartnerActor === player && npc.partnerEmoteUntil > time) {
+            npc.ny = player.ny;
+            npc.vy = player.vy;
+            npc.grounded = player.grounded;
+          } else if (skhNpcEnsureStory(profile).companion) {
             npc.ny = player.ny;
             npc.vy = player.vy;
             npc.grounded = player.grounded;
@@ -11857,7 +12722,32 @@
         if (!skhNpcMeta.enabled || !skhRoamingNPCs.length) return;
         const visible = skhRoamingNPCs.filter(n => n.nx >= cam - 0.28 && n.nx <= cam + 1.28).sort((a,b) => a.ny - b.ny);
         for (const npc of visible) {
-          drawChibi(npc,time,{npcNoVehicle:true});
+          if (npc.pairPartnerActor === player) {
+            if (player.ridingPartner) {
+              drawChibi(npc,time,{npcNoVehicle:true});
+              drawChibi(player,time,{carrier:npc,skipFrontArm:true});
+            } else if (npc.ridingPartner) {
+              drawChibi(player,time);
+              drawChibi(npc,time,{carrier:player,skipFrontArm:true,npcNoVehicle:true});
+            } else if (player.holdingHands && npc.holdingHands) {
+              const scPair = charScale();
+              const x1 = toX(player.nx), y1 = toY(player.ny) - 25 * scPair;
+              const x2 = toX(npc.nx), y2 = toY(npc.ny) - 25 * scPair;
+              const clasped = {x:(x1+x2)*0.5,y:(y1+y2)*0.5+7*scPair+Math.sin(time*2.4)*1.4*scPair};
+              drawChibi(npc,time,{npcNoVehicle:true,claspedWorld:clasped});
+              drawChibi(player,time,{claspedWorld:clasped});
+              drawClaspedHandsAccent(clasped);
+            } else if (npc.emote === 'headpat' && player.emote === 'petted') {
+              drawChibi(player,time);
+              drawChibi(npc,time,{npcNoVehicle:true});
+            } else {
+              drawChibi(npc,time,{npcNoVehicle:true});
+              drawChibi(player,time);
+            }
+          } else {
+            drawChibi(npc,time,{npcNoVehicle:true});
+          }
+          if (npc.pairPartnerActor === player && !player.ridingPartner && !npc.ridingPartner) drawHeldItem(player,save.held,time);
           skhNpcDrawAccessory(npc,time);
           const sc = charScale();
           ctx.save(); ctx.font = `600 ${Math.max(9,Math.round(10*sc))}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -11877,7 +12767,7 @@
         skhNpcButton.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.5a3.2 3.2 0 0 1 0 6.2M18 15a5.2 5.2 0 0 1 3.5 5"/></svg><span class="status-dot" id="skh-npc-status-dot"></span>';
         row.appendChild(skhNpcButton);
         skhNpcPanel = document.createElement('div'); skhNpcPanel.id = 'skh-npc-panel'; skhNpcPanel.className = 'chat-popover';
-        skhNpcPanel.innerHTML = '<div class="pop-row" style="justify-content:space-between"><span class="pop-label">Roaming visitors</span><span id="skh-npc-status" style="font-size:11px;color:#cbd5e1"></span></div><div id="skh-npc-profile-list" style="display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto"></div><div class="pop-row"><button class="pop-btn primary" id="skh-npc-enable">Pause visitors</button><button class="pop-btn" id="skh-npc-invite">Invite</button></div><div class="pop-row"><button class="pop-btn" id="skh-npc-dismiss">Send home</button></div><div style="font-size:10px;line-height:1.35;color:rgba(226,232,240,.78)">Every visitor has a personal story, changing relationships, and choices you can influence. Invite someone to travel with you and they will remember the places you share.</div>';
+        skhNpcPanel.innerHTML = '<div class="pop-row" style="justify-content:space-between"><span class="pop-label">Roaming visitors</span><span id="skh-npc-status" style="font-size:11px;color:#cbd5e1"></span></div><div id="skh-npc-profile-list" style="display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto"></div><div class="pop-row"><button class="pop-btn primary" id="skh-npc-enable">Pause visitors</button><button class="pop-btn" id="skh-npc-invite">Invite</button></div><div class="pop-row"><button class="pop-btn" id="skh-npc-dismiss">Send home</button></div><div style="border-top:1px solid rgba(255,255,255,.14);margin-top:5px;padding-top:8px"><div class="pop-label" style="margin-bottom:5px">Settings</div><label for="skh-npc-partner-emotes" style="display:flex;align-items:center;gap:8px;font-size:11px;line-height:1.35;color:#f1f5f9;cursor:pointer"><input id="skh-npc-partner-emotes" type="checkbox" style="accent-color:#f4c86a;width:16px;height:16px;flex:0 0 auto">Allow partner emotes with Visitor NPCs</label><div style="font-size:10px;line-height:1.35;color:rgba(226,232,240,.7);margin-top:4px">Stand near a visitor, open Emotes, and choose a partner emote. A real room partner takes priority.</div></div><div style="font-size:10px;line-height:1.35;color:rgba(226,232,240,.78);margin-top:7px">Every visitor has a personal story, changing relationships, and choices you can influence. Invite someone to travel with you and they will remember the places you share.</div>';
         root.appendChild(skhNpcPanel);
         skhNpcStoryPanel = document.createElement('div'); skhNpcStoryPanel.id = 'skh-npc-story-panel'; skhNpcStoryPanel.className = 'chat-popover';
         skhNpcStoryPanel.style.maxHeight = 'min(72dvh, 620px)'; skhNpcStoryPanel.style.overflowY = 'auto';
@@ -11894,6 +12784,15 @@
           else if (button.dataset.storyChoice) skhNpcStoryChoose(id,button.dataset.storyChoice);
         });
         skhNpcPanelList = skhNpcPanel.querySelector('#skh-npc-profile-list');
+        const partnerEmoteToggle = skhNpcPanel.querySelector('#skh-npc-partner-emotes');
+        if (partnerEmoteToggle) {
+          partnerEmoteToggle.checked = skhNpcPartnerEmotesEnabled;
+          partnerEmoteToggle.addEventListener('change', () => {
+            skhNpcPartnerEmotesEnabled = !!partnerEmoteToggle.checked;
+            try { localStorage.setItem('skh_visitor_partner_emotes', skhNpcPartnerEmotesEnabled ? '1' : '0'); } catch (_) {}
+            skhNpcUpdatePartnerEmoteAvailability();
+          });
+        }
         skhNpcStatus = skhNpcPanel.querySelector('#skh-npc-status');
         skhNpcEnableButton = skhNpcPanel.querySelector('#skh-npc-enable');
         skhNpcInviteButton = skhNpcPanel.querySelector('#skh-npc-invite');
@@ -11928,6 +12827,7 @@
         if (skhNpcEnableButton) skhNpcEnableButton.textContent = skhNpcMeta.enabled ? 'Pause visitors' : 'Resume visitors';
         if (skhNpcInviteButton) skhNpcInviteButton.disabled = !skhNpcMeta.enabled || Date.now() < (skhNpcMeta.populationPausedUntil || 0) || skhRoamingNPCs.length >= SKH_NPC_MAX_ACTIVE;
         if (skhNpcDismissButton) skhNpcDismissButton.disabled = !skhRoamingNPCs.length;
+        skhNpcUpdatePartnerEmoteAvailability();
         const dot = document.getElementById('skh-npc-status-dot');
         if (dot) dot.classList.toggle('visible',skhRoamingNPCs.length > 0);
         if (skhNpcPanelList) {
@@ -12288,6 +13188,10 @@
       };
     })();
   </script>
+<style>
+#skh-npc-partner-emotes{margin:0;accent-color:#f4c86a;cursor:pointer}
+#skh-npc-panel label:has(#skh-npc-partner-emotes){user-select:none}
+</style>
 <script>addEventListener('pointerdown', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) window.focus(); }, true);
 addEventListener('keydown', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName) && /^(Arrow|Space)/.test(e.code)) e.preventDefault(); });</script>
 <style>
